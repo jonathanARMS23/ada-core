@@ -85,7 +85,10 @@ function resolveSkillRefs(text, profileDir) {
 function loadAgentPrompt(profileDir, agent) {
   if (!isValidAgent(agent)) return null
   try {
-    const raw = fs.readFileSync(path.join(profileDir, 'agents', `${agent}.md`), 'utf8')
+    const root = path.join(profileDir, 'agents')
+    const flat = path.join(root, `${agent}.md`)
+    const file = fs.existsSync(flat) ? flat : path.join(root, agent, 'CLAUDE.md')
+    const raw = fs.readFileSync(file, 'utf8')
     return resolveSkillRefs(raw.replace(/^---\n[\s\S]*?\n---\n?/, '').trim(), profileDir) || null
   } catch { return null }
 }

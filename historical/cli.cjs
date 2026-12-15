@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict'
 const { spawnSync } = require('node:child_process')
-const { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync } = require('node:fs')
+const { existsSync, mkdirSync, readFileSync, realpathSync } = require('node:fs')
 const { hostname } = require('node:os')
 const { join, resolve } = require('node:path')
 const { lockSync, pidAlive, writeJsonAtomic } = require('./coordinator/lib/atomic-json.js')
@@ -34,8 +34,7 @@ async function main([command, directory, target, adapterPath, description, ...re
   if (command === 'help' || command === '--help') { console.log(usage + '\nCommandes locales : version, agents, classify, bank, memory, skill, plugins, control, bench, codemod, solo-preview'); return }
   if (command === 'version' || command === '--version') { console.log(require('./package.json').version); return }
   if (command === 'agents') {
-    console.log(JSON.stringify(readdirSync(join(__dirname, 'agents'), { withFileTypes: true })
-      .filter(entry => entry.isFile() && entry.name.endsWith('.md')).map(entry => entry.name.slice(0, -3)).sort()))
+    console.log(JSON.stringify(require('./agents/manifest.json').map(agent => agent.slug).sort()))
     return
   }
   if (command === 'classify') {

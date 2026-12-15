@@ -47,3 +47,4 @@ jobs:
           archive=$(npm pack --offline --ignore-scripts --pack-destination "$scratch" --quiet)
           node tests/check-historical-core-package.mjs "$scratch/$archive"
           node tests/check-historical-core-catalog.mjs "$scratch/$archive"
+          node --test tests/workers/*.test.js

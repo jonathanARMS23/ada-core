@@ -67,7 +67,8 @@ function dispatchWebhook(...args) {
 
 // ── Workers ────────────────────────────────────────────────────────────────────
 function dispatchWorker(name, args = []) {
-  const workerPath = join(WORKERS_DIR, `${name}.js`)
+  const bundled = join(__dirname, '..', 'workers', `${name}.js`)
+  const workerPath = existsSync(bundled) ? bundled : join(WORKERS_DIR, `${name}.js`)
   if (!existsSync(workerPath)) return
   const child = spawn('node', [workerPath, ...args], {
     detached: true,
