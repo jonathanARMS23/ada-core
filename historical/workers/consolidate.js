@@ -13,11 +13,11 @@
  */
 
 const {
-  existsSync, readdirSync, readFileSync, writeFileSync,
+  existsSync, renameSync, rmSync, readFileSync, writeFileSync,
   mkdirSync, appendFileSync
 } = require('fs')
 const { join } = require('path')
-const { execFileSync } = require('child_process')
+const { uniqueTmp, lockSync } = require('../coordinator/lib/atomic-json.js')
 
 const CONFIG_DIR  = process.env.CLAUDE_CONFIG_DIR || join(process.env.HOME, '.claude')
 const PROJECT_ID  = process.argv[2] || process.env.AI_DEV_PROJECT || 'workspace'
@@ -30,16 +30,16 @@ const MAX_RECENT_ENTRIES = 50
 const DUPLICATE_THRESHOLD = 0.8 // similarité Jaccard
 
 function ensureDir(p) { if (!existsSync(p)) mkdirSync(p, { recursive: true }) }
-function now()  { return new Date().toISOString().slice(0, 16).replace('T', ' ') }
 function ts()   { return new Date().toISOString() }
 
-function readFile(p, fallback = '') {
-  try { return readFileSync(p, 'utf8') } catch { return fallback }
-}
-
 function writeFile(p, content) {
-  ensureDir(join(p, '..'))
-  writeFileSync(p, content)
+  const tmp = uniqueTmp(p)
+  try {
+    writeFileSync(tmp, content, { flag: 'wx', mode: 0o600 })
+    renameSync(tmp, p)
+  } finally {
+    rmSync(tmp, { force: true })
+  }
 }
 
 // Similarité Jaccard sur tokens de mots
@@ -106,29 +106,33 @@ function archiveOldBlocks(blocks) {
 function consolidateFile(filePath, archiveDir) {
   if (!existsSync(filePath)) return { removed: 0, archived: 0 }
 
-  const content    = readFile(filePath)
+  const content    = readFileSync(filePath, 'utf8')
   const blocks     = splitBlocks(content)
-  const deduped    = deduplicate(blocks)
+  const header = blocks.find(b => b.header === null)
+  const entries = blocks.filter(b => b !== header)
+  const deduped = deduplicate(entries)
   const { recent, old } = archiveOldBlocks(deduped)
 
   // Archiver les anciens dans archive/YYYY-QN.md
-  if (old.length) {
+  const archived = old.concat(recent.slice(0, -MAX_RECENT_ENTRIES))
+  if (archived.length) {
     const q       = `Q${Math.ceil((new Date().getMonth() + 1) / 3)}`
     const year    = new Date().getFullYear()
     const archPath= join(archiveDir, `${year}-${q}.md`)
     ensureDir(archiveDir)
-    const archContent = readFile(archPath, `# Archive ${year}-${q}\n\n`)
-    writeFile(archPath, archContent + old.map(b => b.content).join('\n\n') + '\n')
+    const archContent = existsSync(archPath) ? readFileSync(archPath, 'utf8') : `# Archive ${year}-${q}\n\n`
+    const existing = new Set(splitBlocks(archContent).map(block => block.content))
+    const pending = archived.filter(block => !existing.has(block.content))
+    if (pending.length) writeFile(archPath, archContent.trimEnd() + '\n\n' + pending.map(b => b.content).join('\n\n') + '\n')
   }
 
   // Garder les plus récents (max MAX_RECENT_ENTRIES)
   const finalBlocks = recent.slice(-MAX_RECENT_ENTRIES)
 
-  const header  = blocks.find(b => b.header === null)
   const headerStr = header ? header.content + '\n\n' : ''
   writeFile(filePath, headerStr + finalBlocks.map(b => b.content).join('\n\n') + '\n')
 
-  return { removed: blocks.length - deduped.length, archived: old.length }
+  return { removed: entries.length - deduped.length, archived: archived.length }
 }
 
 function run() {
@@ -145,10 +149,15 @@ function run() {
   const ctxPath    = join(PROJECT_DIR, 'context.md')
   const archiveDir = join(PROJECT_DIR, 'archive')
   if (existsSync(ctxPath)) {
-    const result = consolidateFile(ctxPath, archiveDir)
-    stats.files++
-    stats.removed += result.removed
-    stats.archived += result.archived
+    const lock = lockSync(ctxPath)
+    try {
+      const result = consolidateFile(ctxPath, archiveDir)
+      stats.files++
+      stats.removed += result.removed
+      stats.archived += result.archived
+    } finally {
+      lock.release()
+    }
   }
 
   // Logger le résultat
@@ -159,6 +168,7 @@ function run() {
 }
 
 try { run() } catch (e) {
+  process.exitCode = 1
   // Même le crash global doit laisser une trace (avant : catch {} muet)
   try {
     appendFileSync(join(CONFIG_DIR, 'logs', 'consolidate.log'),

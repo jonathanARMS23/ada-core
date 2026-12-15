@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { spawn, spawnSync } from 'node:child_process'
 import { generateKeyPairSync } from 'node:crypto'
 import { once } from 'node:events'
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { createConnection } from 'node:net'
 import { tmpdir } from 'node:os'
@@ -128,9 +128,48 @@ module.exports = async ({phase, agentPrompt, signal, recordCompletion}) => {
   const consolidation = loaded.resolve('@byarms/ada-core-historical/workers/consolidate.js')
   const memory = join(root, 'worker-profile', 'memory', 'projects', 'fixture')
   mkdirSync(memory, { recursive: true })
-  writeFileSync(join(memory, 'context.md'), '# Mémoire de test\n')
-  checked(invoke(process.execPath, [consolidation, 'fixture'], { ...env, CLAUDE_CONFIG_DIR: join(root, 'worker-profile') }))
-  assert.match(readFileSync(join(root, 'worker-profile', 'logs', 'consolidate.log'), 'utf8'), /1 fichiers/)
+  const entries = Array.from({ length: 60 }, (_, i) => `## Entry${i}\nDetail${i}`)
+  const contextFile = join(memory, 'context.md')
+  writeFileSync(contextFile, entries.join('\n\n'))
+  const workerEnv = { ...env, CLAUDE_CONFIG_DIR: join(root, 'worker-profile') }
+  for (let pass = 0; pass < 2; pass++) {
+    checked(invoke(process.execPath, [consolidation, 'fixture'], workerEnv))
+    assert.deepEqual(readFileSync(contextFile, 'utf8').trim().split('\n\n'), entries.slice(10))
+    const archiveDir = join(memory, 'archive')
+    const [quarter] = readdirSync(archiveDir)
+    assert.deepEqual(readFileSync(join(archiveDir, quarter), 'utf8').trim().split('\n\n').slice(1), entries.slice(0, 10))
+  }
+
+  const client = loaded.resolve('@byarms/ada-core-historical/coordinator/ollama-client.js')
+  for (const consent of [undefined, 'false', '0', 'true']) {
+    const config = { ...env, OLLAMA_HOST: 'https://example.invalid' }
+    if (consent !== undefined) config.ALLOW_REMOTE_OLLAMA = consent
+    const decision = invoke(process.execPath, ['-e', 'console.log(require(process.argv[1]).resolveOllamaUrl())', client], config)
+    if (consent === 'true') assert.equal(checked(decision).trim(), config.OLLAMA_HOST)
+    else {
+      checked(decision, 1)
+      assert.match(decision.stderr, /Remote OLLAMA_URL non autorisé/)
+    }
+  }
+
+  const hookProfile = join(root, 'hook-profile')
+  const runDir = join(hookProfile, 'runs', 'fixture')
+  const hookLogs = join(hookProfile, 'logs')
+  mkdirSync(runDir, { recursive: true })
+  mkdirSync(hookLogs)
+  writeFileSync(join(hookLogs, '.session-state.json'), JSON.stringify({ responseCount: 29 }))
+  writeFileSync(join(runDir, 'state.json'), JSON.stringify({
+    id: 'fixture', status: 'running', activePhase: 'build',
+    phases: { review: { status: 'completed', agent: 'api-designer', summary: 'Review fixture' } },
+  }))
+  const hook = loaded.resolve('@byarms/ada-core-historical/hooks/session-end.js')
+  checked(invoke(process.execPath, [hook], { ...env, CLAUDE_CONFIG_DIR: hookProfile, OLLAMA_HOST: 'http://127.0.0.1:1' }))
+  const { DatabaseSync } = await import('node:sqlite')
+  const bank = new DatabaseSync(join(hookProfile, 'coordinator', 'bank.db'), { readOnly: true })
+  try {
+    assert.equal(bank.prepare('SELECT summary FROM trajectories WHERE phase = ?').get('review')?.summary, 'Review fixture')
+  } finally { bank.close() }
+  assert.match(readFileSync(join(hookLogs, 'workers.log'), 'utf8'), /bank-promote promoted=/)
   const { signFrame } = loaded('@byarms/ada-core-historical/coordinator/ipc-auth.js')
   const rpcProfile = join(root, 'rpc')
   const server = spawn(cli, ['control', rpcProfile, 'serve'], {

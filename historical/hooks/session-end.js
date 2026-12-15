@@ -335,9 +335,7 @@ function writeObsidianNote(adaCfg, state, topics = []) {
  */
 function promoteBank() {
   try {
-    const bankPath = join(CONFIG_DIR, 'coordinator', 'bank.js')
-    if (!existsSync(bankPath)) return null
-    const r = require(bankPath).promote()
+    const r = require('../coordinator/bank.js').promote()
     try { appendFileSync(join(LOGS_DIR, 'workers.log'), `${ts()} bank-promote promoted=${r.promoted} longTerm=${r.longTerm}\n`) } catch {}
     return r
   } catch { return null }
@@ -514,59 +512,56 @@ function run(opts = {}) {
       }
 
       if (activeRunDir && activeState) {
-        const bankPath = join(CONFIG_DIR, 'coordinator', 'bank.js')
-        if (existsSync(bankPath)) {
-          const bank = require(bankPath)
-          // Initialiser le registre banked dans le session-state (pas dans state.json du run)
-          if (!state.bankedPhases) state.bankedPhases = {}
-          const runKey = activeState.id
+        const bank = require('../coordinator/bank.js')
+        // Initialiser le registre banked dans le session-state (pas dans state.json du run)
+        if (!state.bankedPhases) state.bankedPhases = {}
+        const runKey = activeState.id
 
-          let count = 0
-          for (const [phaseId, phase] of Object.entries(activeState.phases || {})) {
-            if (count >= 3) break  // budget max 3 phases par cycle
-            if (phase.status !== 'completed') continue
-            const bankKey = `${runKey}:${phaseId}`
-            if (state.bankedPhases[bankKey]) continue  // déjà banké
+        let count = 0
+        for (const [phaseId, phase] of Object.entries(activeState.phases || {})) {
+          if (count >= 3) break  // budget max 3 phases par cycle
+          if (phase.status !== 'completed') continue
+          const bankKey = `${runKey}:${phaseId}`
+          if (state.bankedPhases[bankKey]) continue  // déjà banké
 
-            // Retry avec backoff exponentiel (3 tentatives : 0ms, 200ms, 800ms)
-            const _storeWithRetry = (attempt = 0) => {
+          // Retry avec backoff exponentiel (3 tentatives : 0ms, 200ms, 800ms)
+          const _storeWithRetry = (attempt = 0) => {
+            try {
+              bank.store(
+                phaseId,
+                phase.agent || 'unknown',
+                'success',
+                phase.summary || `Phase ${phaseId} completed`,
+                {
+                  runId:   runKey,
+                  project: PROJECT_ID,
+                  duration: phase.startedAt && phase.completedAt
+                    ? new Date(phase.completedAt).getTime() - new Date(phase.startedAt).getTime()
+                    : null,
+                }
+              )
+              state.bankedPhases[bankKey] = ts()
+              count++
               try {
-                bank.store(
-                  phaseId,
-                  phase.agent || 'unknown',
-                  'success',
-                  phase.summary || `Phase ${phaseId} completed`,
-                  {
-                    runId:   runKey,
-                    project: PROJECT_ID,
-                    duration: phase.startedAt && phase.completedAt
-                      ? new Date(phase.completedAt).getTime() - new Date(phase.startedAt).getTime()
-                      : null,
-                  }
+                appendFileSync(
+                  join(LOGS_DIR, 'workers.log'),
+                  `${ts()} auto-bank phase=${phaseId} run=${runKey} agent=${phase.agent}\n`
                 )
-                state.bankedPhases[bankKey] = ts()
-                count++
+              } catch {}
+            } catch (storeErr) {
+              if (attempt < 2) {
+                setTimeout(() => _storeWithRetry(attempt + 1), attempt === 0 ? 200 : 800)
+              } else {
                 try {
                   appendFileSync(
                     join(LOGS_DIR, 'workers.log'),
-                    `${ts()} auto-bank phase=${phaseId} run=${runKey} agent=${phase.agent}\n`
+                    `${ts()} auto-bank FAILED phase=${phaseId} run=${runKey} err=${storeErr?.message}\n`
                   )
                 } catch {}
-              } catch (storeErr) {
-                if (attempt < 2) {
-                  setTimeout(() => _storeWithRetry(attempt + 1), attempt === 0 ? 200 : 800)
-                } else {
-                  try {
-                    appendFileSync(
-                      join(LOGS_DIR, 'workers.log'),
-                      `${ts()} auto-bank FAILED phase=${phaseId} run=${runKey} err=${storeErr?.message}\n`
-                    )
-                  } catch {}
-                }
               }
             }
-            _storeWithRetry()
           }
+          _storeWithRetry()
         }
       }
     }

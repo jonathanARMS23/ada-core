@@ -38,7 +38,7 @@ function resolveOllamaUrl() {
   const raw = process.env.OLLAMA_HOST || process.env.OLLAMA_URL || readAdaOllamaUrl() || DEFAULT_URL
   let u
   try { u = new URL(withScheme(raw)) } catch { return DEFAULT_URL }
-  if (!LOOPBACK_RE.test(u.hostname) && !process.env.ALLOW_REMOTE_OLLAMA) {
+  if (!LOOPBACK_RE.test(u.hostname) && process.env.ALLOW_REMOTE_OLLAMA !== 'true') {
     process.stderr.write(`[ollama] endpoint non-loopback détecté : ${u.hostname} — requiert ALLOW_REMOTE_OLLAMA=true\n`)
     throw new Error('Remote OLLAMA_URL non autorisé sans ALLOW_REMOTE_OLLAMA=true')
   }
