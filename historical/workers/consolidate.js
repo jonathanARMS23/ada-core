@@ -6,7 +6,7 @@
  * Args : [projectId]
  *
  * Rôle :
- *  - Dédupliquer les entrées similaires dans decisions.md, patterns.md, errors.md
+ *  - Dédupliquer les blocs identiques du contexte projet
  *  - Archiver les anciennes entrées (> 30 jours) dans archive/<year>-Q<N>.md
  *  - Mettre à jour context.md avec un résumé condensé
  *  - Écrire un rapport dans logs/consolidate.log
@@ -27,7 +27,6 @@ const LOGS_DIR    = join(CONFIG_DIR, 'logs')
 
 const ARCHIVE_AFTER_DAYS = 30
 const MAX_RECENT_ENTRIES = 50
-const DUPLICATE_THRESHOLD = 0.8 // similarité Jaccard
 
 function ensureDir(p) { if (!existsSync(p)) mkdirSync(p, { recursive: true }) }
 function ts()   { return new Date().toISOString() }
@@ -40,15 +39,6 @@ function writeFile(p, content) {
   } finally {
     rmSync(tmp, { force: true })
   }
-}
-
-// Similarité Jaccard sur tokens de mots
-function jaccard(a, b) {
-  const tokA = new Set(a.toLowerCase().split(/\W+/).filter(w => w.length > 3))
-  const tokB = new Set(b.toLowerCase().split(/\W+/).filter(w => w.length > 3))
-  const intersection = [...tokA].filter(t => tokB.has(t)).length
-  const union = new Set([...tokA, ...tokB]).size
-  return union === 0 ? 0 : intersection / union
 }
 
 // Séparer un fichier en blocs (## ou ### headings)
@@ -72,14 +62,13 @@ function splitBlocks(content) {
   return blocks.filter(b => b.content.trim())
 }
 
-// Dédupliquer les blocs par similarité Jaccard
 function deduplicate(blocks) {
-  const kept = []
-  for (const block of blocks) {
-    const isDuplicate = kept.some(k => jaccard(k.content, block.content) >= DUPLICATE_THRESHOLD)
-    if (!isDuplicate) kept.push(block)
-  }
-  return kept
+  const seen = new Set()
+  return blocks.filter(({ content }) => {
+    if (seen.has(content)) return false
+    seen.add(content)
+    return true
+  })
 }
 
 // Extraire la date d'un bloc (format [YYYY-MM-DD HH:mm])

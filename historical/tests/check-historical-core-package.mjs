@@ -21,8 +21,8 @@ const env = {
 const cli = join(root, 'node_modules/.bin/ada-core-historical')
 const adapter = join(root, 'adapter.cjs')
 const processes = new Set()
-function invoke(bin, args, config = env) {
-  const result = spawnSync(bin, args, { env: config, cwd: root, encoding: 'utf8', timeout: 20000 })
+function invoke(bin, args, config = env, input) {
+  const result = spawnSync(bin, args, { env: config, input, cwd: root, encoding: 'utf8', timeout: 20000 })
   if (result.error) throw result.error
   return result
 }
@@ -130,7 +130,8 @@ module.exports = async ({phase, agentPrompt, signal, recordCompletion}) => {
   mkdirSync(memory, { recursive: true })
   const entries = Array.from({ length: 60 }, (_, i) => `## Entry${i}\nDetail${i}`)
   const contextFile = join(memory, 'context.md')
-  writeFileSync(contextFile, entries.join('\n\n'))
+  entries.splice(58, 2, '## Temporisation\nAttendre 15 secondes.', '## Temporisation\nAttendre 60 secondes.')
+  writeFileSync(contextFile, [...entries, entries.at(-1)].join('\n\n'))
   const workerEnv = { ...env, CLAUDE_CONFIG_DIR: join(root, 'worker-profile') }
   for (let pass = 0; pass < 2; pass++) {
     checked(invoke(process.execPath, [consolidation, 'fixture'], workerEnv))
@@ -162,12 +163,42 @@ module.exports = async ({phase, agentPrompt, signal, recordCompletion}) => {
     id: 'fixture', status: 'running', activePhase: 'build',
     phases: { review: { status: 'completed', agent: 'api-designer', summary: 'Review fixture' } },
   }))
-  const hook = loaded.resolve('@byarms/ada-core-historical/hooks/session-end.js')
-  checked(invoke(process.execPath, [hook], { ...env, CLAUDE_CONFIG_DIR: hookProfile, OLLAMA_HOST: 'http://127.0.0.1:1' }))
+  const hook = loaded.resolve('@byarms/ada-core-historical/hooks/stop-hook.js')
+  const transient = join(root, 'transient.cjs')
+  writeFileSync(transient, `
+    const bank = require('@byarms/ada-core-historical/coordinator/bank.js')
+    const store = bank.store.bind(bank)
+    let attempts = 0
+    bank.store = (...args) => {
+      attempts++
+      if (attempts === 1) throw new Error('Transient write failure')
+      const result = store(...args)
+      if (attempts === 2) throw new Error('Lost acknowledgement')
+      return result
+    }
+  `)
+  const transcript = join(root, 'transcript.jsonl')
+  writeFileSync(transcript, JSON.stringify({ message: { usage: { input_tokens: 15, output_tokens: 5 } } }) + '\n')
+  const hookEnv = { ...env, CLAUDE_CONFIG_DIR: hookProfile, OLLAMA_HOST: 'http://127.0.0.1:1' }
+  async function stop() {
+    const child = spawn(process.execPath, ['--require', transient, hook], {
+      cwd: root, env: hookEnv, stdio: ['pipe', 'ignore', 'inherit'],
+    })
+    const exit = once(child, 'exit')
+    child.stdin.end(JSON.stringify({ session_id: 'fixture', transcript_path: transcript }))
+    assert.equal((await exit)[0], 0)
+  }
+  await Promise.all([stop(), stop()])
+  assert.equal(JSON.parse(readFileSync(join(hookProfile, 'session-state.json'))).exchanges, 2)
+  assert.equal(JSON.parse(readFileSync(join(hookLogs, '.session-state.json'))).responseCount, 31)
+  assert.ok(JSON.parse(readFileSync(join(hookLogs, '.session-state.json'))).bankedPhases['fixture:review'])
+  assert.equal(JSON.parse(readFileSync(join(hookLogs, 'token-telemetry.json'))).sessions.fixture._raw.input, 15)
+  assert.ok(JSON.parse(readFileSync(join(hookProfile, 'coordinator', 'router-state.json'))).decayAppliedAt)
   const { DatabaseSync } = await import('node:sqlite')
   const bank = new DatabaseSync(join(hookProfile, 'coordinator', 'bank.db'), { readOnly: true })
   try {
-    assert.equal(bank.prepare('SELECT summary FROM trajectories WHERE phase = ?').get('review')?.summary, 'Review fixture')
+    assert.match(bank.prepare('SELECT id FROM trajectories WHERE phase = ?').get('review').id, /^traj-/)
+    assert.deepEqual(bank.prepare('SELECT summary FROM trajectories WHERE phase = ?').all('review').map(row => row.summary), ['Review fixture'])
   } finally { bank.close() }
   assert.match(readFileSync(join(hookLogs, 'workers.log'), 'utf8'), /bank-promote promoted=/)
   const { signFrame } = loaded('@byarms/ada-core-historical/coordinator/ipc-auth.js')

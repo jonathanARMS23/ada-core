@@ -142,7 +142,7 @@ class BankDB {
     try { this.db.exec(`ALTER TABLE trajectories ADD COLUMN usage_count INTEGER DEFAULT 0`) } catch {}
   }
 
-  insertTrajectory(traj) {
+  insertTrajectory(traj, once = false) {
     // tags, runId, project, distilled → stockés dans metadata
     const metadata = {}
     if (traj.tags)      metadata.tags      = traj.tags
@@ -154,8 +154,9 @@ class BankDB {
       INSERT OR REPLACE INTO trajectories
         (id, phase, agent, task, verdict, summary, duration_ms, ts, tokens, embedding, metadata)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ${once ? 'ON CONFLICT(id) DO NOTHING' : ''}
     `)
-    stmt.run(
+    return stmt.run(
       traj.id,
       traj.phase,
       traj.agent,
@@ -2161,7 +2162,7 @@ module.exports = {
    * @param {string} agent
    * @param {'success'|'failure'|'partial'} verdict
    * @param {string} summary
-   * @param {{ tags?: string[], project?: string, runId?: string, duration?: number }} [opts]
+   * @param {{ tags?: string[], project?: string, runId?: string, duration?: number, oncePerPhase?: boolean }} [opts]
    * @returns {string} id de la trajectoire stockée
    */
   store(phase, agent, verdict, summary, opts = {}) {
@@ -2182,7 +2183,9 @@ module.exports = {
     summary = (summary || '').slice(0, 2000)
     const tags = [...new Set([...autoTags(phase, agent, summary, verdict), ...(opts.tags || [])])]
     const traj = {
-      id:       makeId(),
+      id: opts.oncePerPhase && opts.runId
+        ? 'traj-phase-' + require('crypto').createHash('sha256').update(JSON.stringify([opts.runId, phase])).digest('hex')
+        : makeId(),
       ts:       ts(),
       project:  opts.project || _readADAProjectId() || process.env.ADA_PROJECT_ID || process.env.AI_DEV_PROJECT || detectProject(),
       runId:    opts.runId || null,
@@ -2193,7 +2196,8 @@ module.exports = {
       embedding: null,
     }
     const db = getDB()
-    db.insertTrajectory(traj)
+    const insertion = db.insertTrajectory(traj, opts.oncePerPhase)
+    if (!insertion.changes) return traj.id
     updateIndex(phase, traj.id)
     if (_storeCount % SNAPSHOT_INTERVAL === 0) _syncJSONSnapshot(loadBankFromDB())
 

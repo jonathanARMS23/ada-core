@@ -406,7 +406,16 @@ function shouldPushTeamSync(state, adaCfg) {
 }
 
 // ── Main ───────────────────────────────────────────────────────────────────────
-function run(opts = {}) {
+async function run(opts = {}) {
+  const lock = require('../coordinator/lib/atomic-json.js').lockSync(SESSION_FILE, { waitMs: 10000 })
+  try {
+    await updateSession(opts)
+  } finally {
+    lock.release()
+  }
+}
+
+async function updateSession(opts) {
   ensureDir(LOGS_DIR)
 
   // Lire ~/.ada.json UNE FOIS — partagé avec webhook et obsidian
@@ -517,15 +526,15 @@ function run(opts = {}) {
         if (!state.bankedPhases) state.bankedPhases = {}
         const runKey = activeState.id
 
-        let count = 0
+        const writes = []
         for (const [phaseId, phase] of Object.entries(activeState.phases || {})) {
-          if (count >= 3) break  // budget max 3 phases par cycle
+          if (writes.length >= 3) break  // budget max 3 phases par cycle
           if (phase.status !== 'completed') continue
           const bankKey = `${runKey}:${phaseId}`
           if (state.bankedPhases[bankKey]) continue  // déjà banké
 
           // Retry avec backoff exponentiel (3 tentatives : 0ms, 200ms, 800ms)
-          const _storeWithRetry = (attempt = 0) => {
+          const storeWithRetry = async (attempt = 0) => {
             try {
               bank.store(
                 phaseId,
@@ -534,6 +543,7 @@ function run(opts = {}) {
                 phase.summary || `Phase ${phaseId} completed`,
                 {
                   runId:   runKey,
+                  oncePerPhase: true,
                   project: PROJECT_ID,
                   duration: phase.startedAt && phase.completedAt
                     ? new Date(phase.completedAt).getTime() - new Date(phase.startedAt).getTime()
@@ -541,7 +551,6 @@ function run(opts = {}) {
                 }
               )
               state.bankedPhases[bankKey] = ts()
-              count++
               try {
                 appendFileSync(
                   join(LOGS_DIR, 'workers.log'),
@@ -550,7 +559,8 @@ function run(opts = {}) {
               } catch {}
             } catch (storeErr) {
               if (attempt < 2) {
-                setTimeout(() => _storeWithRetry(attempt + 1), attempt === 0 ? 200 : 800)
+                await new Promise(resolve => setTimeout(resolve, attempt === 0 ? 200 : 800))
+                return storeWithRetry(attempt + 1)
               } else {
                 try {
                   appendFileSync(
@@ -561,8 +571,9 @@ function run(opts = {}) {
               }
             }
           }
-          _storeWithRetry()
+          writes.push(storeWithRetry())
         }
+        await Promise.all(writes)
       }
     }
   } catch (e) {
@@ -576,15 +587,11 @@ function run(opts = {}) {
 
   // Auto-decay des priors Thompson Sampling (1 fois par 30 réponses)
   if (state.responseCount % 30 === 0) {
-    const routerPath = join(CONFIG_DIR, 'coordinator', 'router.js')
-    if (existsSync(routerPath)) {
-      const child = spawn('node', [routerPath, 'decay', '--factor', '0.95'], {
-        detached: true,
-        stdio: 'ignore',
-        env: { ...process.env, CLAUDE_CONFIG_DIR: CONFIG_DIR }
-      })
-      child.unref()
+    try {
+      require('../coordinator/router.js').decay(0.95)
       state.lastDecay = ts()
+    } catch (error) {
+      appendFileSync(join(LOGS_DIR, 'workers.log'), `${ts()} decay FAILED: ${error.message}\n`)
     }
   }
 
@@ -605,12 +612,13 @@ if (require.main === module) {
   let raw = ''
   process.stdin.setEncoding('utf8')
   process.stdin.on('data', chunk => { raw += chunk })
-  process.stdin.on('end', () => {
-    try { run() } catch {}
+  process.stdin.on('end', async () => {
+    clearTimeout(inputTimeout)
+    try { await run() } catch {}
     process.exit(0)
   })
   process.stdin.on('error', () => process.exit(0))
-  setTimeout(() => process.exit(0), 3000)
+  const inputTimeout = setTimeout(() => process.exit(0), 3000)
 } else {
   // P-fusion : exporté pour être appelé in-process par stop-hook (un seul process Stop).
   module.exports = { run, writeObsidianNote, shouldPushTeamSync, promoteBank, ensureDaemon, recordLastProject, updateCacheTimestamp, checkCacheExpiry, CACHE_TTL_MS, CACHE_KEEPALIVE_FILE }

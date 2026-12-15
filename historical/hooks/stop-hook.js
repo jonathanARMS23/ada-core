@@ -18,29 +18,37 @@ const COMPACT_THRESHOLD = 7   // échange 7 → demande de /compact (une fois)
 let raw = ''
 process.stdin.setEncoding('utf8')
 process.stdin.on('data', chunk => { raw += chunk })
-process.stdin.on('end', () => {
+process.stdin.on('end', async () => {
+  clearTimeout(inputTimeout)
   let payload = {}
   try { payload = JSON.parse(raw) } catch { process.exit(0) }
 
   // Éviter les boucles infinies — si Claude Code a déjà relancé le stop hook
   if (payload.stop_hook_active) process.exit(0)
 
+  const lock = require('../coordinator/lib/atomic-json.js').lockSync(SESSION_FILE, { waitMs: 10000 })
+  let code
+  try {
+    code = await handleStop(payload)
+  } finally {
+    lock.release()
+  }
+  process.exit(code)
+})
+
+async function handleStop(payload) {
   // Télémétrie tokens RÉELLE — parse le transcript (usage par tour) et persiste.
   // Best-effort, jamais bloquant.
   if (payload.transcript_path) {
     try {
-      const ttPath = require('path').join(
-        process.env.CLAUDE_CONFIG_DIR || require('path').join(require('os').homedir(), '.claude'),
-        'coordinator', 'token-telemetry.js'
-      )
-      require(ttPath).record(payload.transcript_path, payload.session_id)
+      require('../coordinator/token-telemetry.js').record(payload.transcript_path, payload.session_id)
     } catch { /* token-telemetry absent ou erreur — no-op */ }
   }
 
   // Fusion hooks : exécuter la logique session-end DANS ce process (un seul process Stop
   // au lieu de deux → -1 cold-start node/réponse). session-end n'auto-exécute pas quand
   // requis (guard require.main). Best-effort, ne bloque jamais le stop-hook.
-  try { require('./session-end.js').run({ sessionId: payload.session_id, cwd: payload.cwd }) } catch { /* session-end absent/erreur — no-op */ }
+  try { await require('./session-end.js').run({ sessionId: payload.session_id, cwd: payload.cwd }) } catch { /* session-end absent/erreur — no-op */ }
 
   // Lire ou initialiser l'état de session (remis à zéro si la session change)
   const state = readSessionState(payload.session_id)
@@ -70,15 +78,15 @@ process.stdin.on('end', () => {
 
   if (message) {
     process.stderr.write(message)
-    process.exit(2)
+    return 2
   }
-  process.exit(0)
-})
+  return 0
+}
 
 process.stdin.on('error', () => process.exit(0))
 
 // Timeout de sécurité
-setTimeout(() => process.exit(0), 3000)
+const inputTimeout = setTimeout(() => process.exit(0), 3000)
 
 // ─── Fonctions ────────────────────────────────────────────────────────────────
 
