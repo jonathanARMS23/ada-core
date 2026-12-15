@@ -1,0 +1,6 @@
+{
+  "name": "cost-tracker",
+  "version": "1.0.0",
+  "description": "Enregistre le coût LLM estimé par phase (tier 1/2/3) dans logs/cost.log",
+  "hooks": ["git-commit"]
+}

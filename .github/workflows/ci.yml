@@ -38,3 +38,12 @@ jobs:
           npm install --offline --no-audit --no-fund --ignore-scripts "$scratch/$archive"
           ADA_SOLO_STATE_DIR="$scratch/state" ./node_modules/.bin/ada-core run 'Offline integration check.' > run.ndjson
           node -e 'const fs = require("node:fs"); const state = JSON.parse(fs.readFileSync("run.ndjson", "utf8").trim().split("\n").at(-1)); if (state.status !== "completed" || state.effectCount !== 1) process.exit(1)'
+      - name: Test historical Core offline
+        shell: bash
+        working-directory: historical
+        run: |
+          set -euo pipefail
+          scratch=$(mktemp -d)
+          archive=$(npm pack --offline --ignore-scripts --pack-destination "$scratch" --quiet)
+          node tests/check-historical-core-package.mjs "$scratch/$archive"
+          node tests/check-historical-core-catalog.mjs "$scratch/$archive"

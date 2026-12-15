@@ -1,0 +1,19 @@
+ADA Core historical — historical runtime
+
+See LICENSE for the Apache-2.0 terms. The original MIT notice from the
+pre-commercial repository snapshot is retained in LICENSE-MIT-HISTORICAL
+for material inherited from that snapshot. Rights in inherited material
+remain subject to its applicable license.
+
+The vendored mvdan/sh JavaScript parser retains its upstream BSD-3-Clause
+license in coordinator/vendor/mvdan-sh/LICENSE and its provenance in
+coordinator/vendor/mvdan-sh/README.ADA.md.
+
+The ADA repository records adaptations from Ruflo (formerly Claude Flow V3)
+in agents/README-ruflo-agents.md and in its Ruflo integration commit
+d75e06b7087744ffc7c11141c4531cd07d97f5b7. The upstream MIT copyright
+and license are retained in LICENSE-MIT-RUFLO. The comparison snapshot is
+https://github.com/ruvnet/ruflo/tree/ef4acc49de5c4848fb7dd3e0ad1889b1206fb146 .
+The exact imported upstream revision was not recorded.
+
+Model weights and provider executables are installed separately.

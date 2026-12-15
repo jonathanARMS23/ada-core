@@ -1,0 +1,48 @@
+{
+  "_comment": "Registre local des plugins connus — format compatible bin/plugins.js",
+  "_version": "1.1.0",
+  "_updatedAt": "2026-05-10",
+
+  "plugins": [
+    {
+      "name": "notify",
+      "version": "1.0.0",
+      "description": "Notifications macOS sur git-push et test failures",
+      "hooks": ["git-push", "test-js", "test-py", "cve-critical"],
+      "author": "AI-Dev-Assistant",
+      "source": "plugins-examples/notify",
+      "url": "https://example.com/plugins/notify",
+      "tags": ["notifications", "macos"]
+    },
+    {
+      "name": "branch-guard",
+      "version": "1.0.0",
+      "description": "Bloque les commits directs sur main/master",
+      "hooks": [],
+      "author": "AI-Dev-Assistant",
+      "source": "plugins-examples/branch-guard",
+      "url": "https://example.com/plugins/branch-guard",
+      "tags": ["git", "security"]
+    },
+    {
+      "name": "cost-tracker",
+      "version": "1.0.0",
+      "description": "Enregistre le coût LLM estimé par phase (tier 1/2/3)",
+      "hooks": ["git-commit"],
+      "author": "AI-Dev-Assistant",
+      "source": "plugins-examples/cost-tracker",
+      "url": "https://example.com/plugins/cost-tracker",
+      "tags": ["cost", "observability"]
+    },
+    {
+      "name": "lint-guard",
+      "version": "1.0.0",
+      "description": "Bloque le commit si des fichiers JS ont des erreurs de syntaxe",
+      "hooks": [],
+      "author": "AI-Dev-Assistant",
+      "source": "plugins-examples/lint-guard",
+      "url": "https://example.com/plugins/lint-guard",
+      "tags": ["quality", "git"]
+    }
+  ]
+}

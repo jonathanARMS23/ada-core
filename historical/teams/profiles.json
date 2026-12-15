@@ -1,0 +1,266 @@
+{
+  "_comment": "Team profiles — max 3 agents actifs par profil",
+  "team_profiles": {
+
+    "_cluster_native": "── Profils ADA natifs ────────────────────────────────────────────────",
+
+    "fullstack": {
+      "description": "Dev fullstack NestJS + Next.js",
+      "agents": ["nestjs", "nextjs", "db"]
+    },
+    "fullstack-drf": {
+      "description": "Dev fullstack DRF + Next.js",
+      "agents": ["drf", "nextjs", "db"]
+    },
+    "frontend": {
+      "description": "Dev frontend pur",
+      "agents": ["nextjs", "ux-designer", "reviewer"]
+    },
+    "backend-nestjs": {
+      "description": "Dev backend NestJS seul",
+      "agents": ["nestjs", "db", "tester"]
+    },
+    "backend-drf": {
+      "description": "Dev backend DRF seul",
+      "agents": ["drf", "db", "tester"]
+    },
+    "mobile-rn": {
+      "description": "Dev mobile React Native",
+      "agents": ["react-native", "api-designer", "reviewer"]
+    },
+    "mobile-native": {
+      "description": "Dev mobile natif Android + iOS",
+      "agents": ["android", "swift", "api-designer"]
+    },
+    "devops": {
+      "description": "Infra, CI/CD, déploiement",
+      "agents": ["devops", "security-auditor", "reviewer"]
+    },
+    "review": {
+      "description": "Code review + audit",
+      "agents": ["reviewer", "security-auditor", "performance-analyst"]
+    },
+    "strategy": {
+      "description": "Conception avant implémentation",
+      "agents": ["feature-architect", "devils-advocate", "api-designer"]
+    },
+    "design": {
+      "description": "UX + architecture technique",
+      "agents": ["ux-designer", "technical-architect", "data-modeler"]
+    },
+    "business": {
+      "description": "Analyse business + financière",
+      "agents": ["business-researcher", "financial-analyst", "devils-advocate"]
+    },
+    "data": {
+      "description": "DB, migrations, modélisation",
+      "agents": ["data-modeler", "db", "migration-strategist"]
+    },
+    "onboarding": {
+      "description": "Découverte d'un nouveau projet",
+      "agents": ["onboarding-agent", "feature-architect", "technical-architect"]
+    },
+    "ai-engineer": {
+      "description": "Intégration LLMs, graphes multi-agents LangGraph, mémoire vectorielle",
+      "agents": ["ai-engineer", "agent-architect", "memory-engineer"]
+    },
+    "ai-backend": {
+      "description": "Backend FastAPI async pour APIs IA temps réel",
+      "agents": ["python-backend", "ai-engineer", "observability-engineer"]
+    },
+    "ai-infra": {
+      "description": "Modèles locaux, perception multimodale, monitoring IA",
+      "agents": ["ml-ops", "perception-engineer", "observability-engineer"]
+    },
+    "ai-security": {
+      "description": "Sécurité sandbox + OWASP + monitoring IA",
+      "agents": ["sandbox-security", "security-auditor", "observability-engineer"]
+    },
+    "seo": {
+      "description": "SEO (bundle claude-seo) — solo par défaut ; /seo audit complet = fan-out jusqu'à 17 agents, sur demande explicite uniquement",
+      "agents": ["seo-technical", "seo-content", "seo-schema"]
+    },
+
+    "_cluster_swarm": "── Cluster SWARM — Coordination distribuée ──────────────────────────",
+
+    "swarm-hierarchical": {
+      "description": "Swarm hiérarchique queen→workers avec gestion de ressources. Queen prend les décisions stratégiques, hierarchical délègue aux workers, resource-allocator optimise la capacité.",
+      "affinity": "queen:stratégie → hierarchical:délégation → resource-allocator:capacité",
+      "agents": ["agent-queen-coordinator", "agent-hierarchical-coordinator", "agent-resource-allocator"]
+    },
+
+    "swarm-distributed": {
+      "description": "Swarm P2P mesh auto-organisé sans point central de défaillance. Mesh gère le réseau, adaptive reconfigure la topologie, topology-optimizer maximise le throughput.",
+      "affinity": "mesh:réseau → adaptive:reconfiguration → topology-optimizer:throughput",
+      "agents": ["agent-mesh-coordinator", "agent-adaptive-coordinator", "agent-topology-optimizer"]
+    },
+
+    "swarm-hive": {
+      "description": "Hive mind avancé avec intelligence collective queen-led et nexus neural. Niveau de coordination le plus sophistiqué : consensus byzantin + mémoire collective + orchestration cognitive.",
+      "affinity": "hive-mind-advanced:architecture → collective-intelligence:cognition → queen:leadership",
+      "agents": ["hive-mind-advanced", "agent-collective-intelligence-coordinator", "agent-queen-coordinator"]
+    },
+
+    "swarm-load": {
+      "description": "Swarm orienté performance avec équilibrage de charge dynamique et work-stealing. Load-balancer distribue, adaptive ajuste la topologie, resource-allocator prédit la capacité.",
+      "affinity": "load-balancer:distribution → adaptive:topologie → resource-allocator:prédiction",
+      "agents": ["agent-load-balancer", "agent-adaptive-coordinator", "agent-resource-allocator"]
+    },
+
+    "_cluster_consensus": "── Cluster CONSENSUS — Systèmes distribués ──────────────────────────",
+
+    "consensus-strong": {
+      "description": "Cohérence forte pour systèmes distribués critiques. Raft assure l'élection de leader, Byzantine tolère les acteurs malveillants, Quorum optimise les votes.",
+      "affinity": "raft:leader-election → byzantine:fault-tolerance → quorum:voting",
+      "agents": ["agent-raft-manager", "agent-byzantine-coordinator", "agent-quorum-manager"]
+    },
+
+    "consensus-eventual": {
+      "description": "Cohérence éventuelle scalable sans coordination centrale. Gossip dissémine les infos, CRDT merge sans conflit, Mesh route en P2P.",
+      "affinity": "gossip:dissémination → crdt:merge → mesh:routing",
+      "agents": ["agent-gossip-coordinator", "agent-crdt-synchronizer", "agent-mesh-coordinator"]
+    },
+
+    "_cluster_dev": "── Cluster DEV — Méthodologies de développement ─────────────────────",
+
+    "sparc-full": {
+      "description": "Méthodologie SPARC complète : Specification→Pseudocode→Architecture→Refinement→Completion. SPARC-coordinator orchestre les phases, implementer code, TDD-london valide.",
+      "affinity": "sparc-coordinator:phases → implementer-sparc:code → tdd-london:validation",
+      "agents": ["agent-sparc-coordinator", "agent-implementer-sparc-coder", "agent-tdd-london-swarm"]
+    },
+
+    "goal-driven": {
+      "description": "Développement orienté objectifs : décomposition → goals code → implémentation SPARC. Planner décompose, code-goal-planner cible les sous-objectifs, implementer exécute.",
+      "affinity": "goal-planner:décomposition → code-goal-planner:ciblage → implementer-sparc:exécution",
+      "agents": ["agent-goal-planner", "agent-code-goal-planner", "agent-implementer-sparc-coder"]
+    },
+
+    "tdd-pair": {
+      "description": "TDD London School en pair programming avec quality gates. Pair fournit le mode driver/navigator, TDD-london applique outside-in mock-driven, verification valide les outputs.",
+      "affinity": "pair-programming:driver-navigator → tdd-london:outside-in → verification-quality:gates",
+      "agents": ["pair-programming", "agent-tdd-london-swarm", "verification-quality"]
+    },
+
+    "review-swarm": {
+      "description": "Code review multi-dimensionnelle avec swarm AI. Code-review-swarm déploie des agents par dimension, security-auditor se concentre sur OWASP, performance-analyst sur les bottlenecks.",
+      "affinity": "code-review-swarm:multi-agents → security-auditor:OWASP → performance-analyst:bottlenecks",
+      "agents": ["agent-code-review-swarm", "security-auditor", "performance-analyst"]
+    },
+
+    "_cluster_github": "── Cluster GITHUB — Automation et release ───────────────────────────",
+
+    "github-flow": {
+      "description": "Flow GitHub quotidien complet. PR-manager gère le cycle de vie des PRs, github-code-review coordonne les reviews AI, ops-cicd automatise les pipelines GitHub Actions.",
+      "affinity": "pr-manager:lifecycle → github-code-review:reviews → ops-cicd:pipelines",
+      "agents": ["agent-github-pr-manager", "github-code-review", "agent-ops-cicd-github"]
+    },
+
+    "github-release": {
+      "description": "Release management multi-repo. Multi-repo coordonne les dépôts, release-manager orchestre le cycle de vie, workflow-automation crée les pipelines intelligents.",
+      "affinity": "github-multi-repo:coordination → release-manager:lifecycle → workflow-automation:pipelines",
+      "agents": ["github-multi-repo", "agent-release-manager", "agent-workflow-automation"]
+    },
+
+    "release-production": {
+      "description": "Livraison en production fiable. Release-manager planifie, production-validator vérifie la readiness (E2E + endpoints), release-swarm exécute en parallèle.",
+      "affinity": "release-manager:planification → production-validator:readiness → release-swarm:exécution",
+      "agents": ["agent-release-manager", "agent-production-validator", "agent-release-swarm"]
+    },
+
+    "_cluster_memory": "── Cluster MEMORY — Mémoire et apprentissage adaptatif ──────────────",
+
+    "memory-unified": {
+      "description": "Infrastructure mémoire unifiée. Vector-search fournit HNSW sémantique 150x-12500x rapide, v3-memory unifie 6+ systèmes, swarm-memory-manager coordonne la mémoire collective.",
+      "affinity": "agentdb-vector:HNSW → v3-memory:unification → swarm-memory:coordination",
+      "agents": ["agentdb-vector-search", "agent-v3-memory-specialist", "agent-swarm-memory-manager"]
+    },
+
+    "learning-adaptive": {
+      "description": "Apprentissage continu adaptatif. SONA optimise la qualité +55% avec EWC++, agentdb-learning fournit 9 algorithmes RL (DT, Q-Learning, Actor-Critic), neural-training consolide via MoE.",
+      "affinity": "sona:EWC++/LoRA → agentdb-learning:RL-algos → neural-training:MoE-consolidation",
+      "agents": ["agent-sona-learning-optimizer", "agentdb-learning", "neural-training"]
+    },
+
+    "reasoning-intel": {
+      "description": "Intelligence de raisonnement adaptatif. Reasoningbank reconnaît les patterns, agentdb-advanced gère les stores avancés, embeddings fournit la recherche sémantique vectorielle.",
+      "affinity": "reasoningbank:patterns → agentdb-advanced:stores → embeddings:vectorisation",
+      "agents": ["reasoningbank-intelligence", "agentdb-advanced", "embeddings"]
+    },
+
+    "_cluster_perf": "── Cluster PERF/ML — Performance, ML, Fintech ───────────────────────",
+
+    "benchmark-full": {
+      "description": "Benchmarking complet avec optimisation. Benchmark-suite couvre throughput/latence/mémoire, performance-benchmarker cible les protocoles distribués P95/P99, v3-performance-engineer vise 2.49x-7.47x speedup.",
+      "affinity": "benchmark-suite:couverture → performance-benchmarker:P95/P99 → v3-perf:2.49x-7.47x",
+      "agents": ["agent-benchmark-suite", "agent-performance-benchmarker", "agent-v3-performance-engineer"]
+    },
+
+    "ml-pipeline": {
+      "description": "Pipeline ML end-to-end. Neural-network gère entraînement + déploiement distribué, data-ml-model prépare les données et architectures, agentdb-vector-search accélère l'inférence RAG.",
+      "affinity": "neural-network:train/deploy → data-ml-model:data/arch → agentdb-vector:inférence-RAG",
+      "agents": ["agent-neural-network", "agent-data-ml-model", "agentdb-vector-search"]
+    },
+
+    "fintech": {
+      "description": "Stack fintech complète. Agentic-payments gère les paiements IA automatisés, payments couvre les flows classiques, trading-predictor exploite les algorithmes sublinéaires de prédiction de marché.",
+      "affinity": "agentic-payments:IA-flows → payments:classic-flows → trading-predictor:market-prediction",
+      "agents": ["agent-agentic-payments", "agent-payments", "agent-trading-predictor"]
+    },
+
+    "_cluster_security": "── Cluster SECURITY — Sécurité neurale + Meta ───────────────────────",
+
+    "security-neural": {
+      "description": "Sécurité avec composante neurale. V3-security-architect corrige les CVE critiques et modélise les menaces, security-manager gère les opérations, safla-neural intègre la sécurité dans les systèmes IA.",
+      "affinity": "v3-security:CVE/threat-model → security-manager:ops → safla-neural:AI-safety",
+      "agents": ["agent-v3-security-architect", "agent-security-manager", "agent-safla-neural"]
+    },
+
+    "meta-builder": {
+      "description": "Méta-développement : créer des skills, rechercher des patterns, concevoir des systèmes. Researcher analyse et synthétise, arch-system-design conçoit, skill-builder produit les skills Claude Code.",
+      "affinity": "researcher:analyse → arch-system-design:conception → skill-builder:production",
+      "agents": ["agent-researcher", "agent-arch-system-design", "skill-builder"]
+    },
+
+    "v3-core": {
+      "description": "Équipe V3 complète pour refonte majeure. V3-queen orchestre 15 agents simultanés, v3-performance vise 2.49x-7.47x speedup, v3-security corrige CVE critiques avec secure-by-default.",
+      "affinity": "v3-queen:orchestration-15-agents → v3-perf:2.49x-speedup → v3-security:secure-by-default",
+      "agents": ["agent-v3-queen-coordinator", "agent-v3-performance-engineer", "agent-v3-security-architect"]
+    }
+
+  },
+
+  "stack_profiles": {
+    "react-drf": {
+      "description": "React/Next.js + Django REST",
+      "agents": ["drf", "nextjs", "db"]
+    },
+    "nestjs-next": {
+      "description": "NestJS + Next.js",
+      "agents": ["nestjs", "nextjs", "db"]
+    },
+    "api-only": {
+      "description": "API seule sans frontend",
+      "agents": ["nestjs", "db", "tester"]
+    },
+    "saas-builder": {
+      "description": "Bootstrap nouveau SaaS",
+      "agents": ["feature-architect", "technical-architect", "data-modeler"]
+    },
+    "jarvis": {
+      "description": "Stack complète JARVIS-style : LLM + agents + mémoire + backend",
+      "agents": ["ai-engineer", "agent-architect", "memory-engineer", "python-backend"]
+    },
+    "sparc-nestjs": {
+      "description": "Fullstack NestJS + Next.js guidé par SPARC",
+      "agents": ["agent-sparc-coordinator", "nestjs", "nextjs"]
+    },
+    "tdd-backend": {
+      "description": "Backend NestJS TDD-first London School",
+      "agents": ["agent-tdd-london-swarm", "nestjs", "db"]
+    },
+    "review-deep": {
+      "description": "Review multi-dimensionnelle swarm + sécurité",
+      "agents": ["agent-code-review-swarm", "security-auditor", "performance-analyst"]
+    }
+  }
+}

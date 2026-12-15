@@ -17,3 +17,7 @@ Pour le fournisseur OpenAI, charger `OPENAI_API_KEY` dans l’environnement, pui
 Une demande déjà journalisée comme envoyée est traitée comme potentiellement exécutée. La reprise refuse une nouvelle requête si le résultat est incertain. Le résultat d’une simulation est enregistré dans la même transaction que son point de reprise.
 
 Le code est sous licence Apache-2.0. Les fichiers LICENSE et NOTICE accompagnent le paquet. Ce candidat est conservé localement pour validation.
+
+## Cœur historique
+
+Le [code et la CLI du cœur historique](historical/README.md) sont disponibles dans `historical/`. Les [recettes hors ligne](historical/tests/README.md) couvrent son installation et ses pipelines.

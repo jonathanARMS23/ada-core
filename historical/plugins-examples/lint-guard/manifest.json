@@ -1,0 +1,6 @@
+{
+  "name": "lint-guard",
+  "version": "1.0.0",
+  "description": "Bloque le commit si des fichiers JS ont des erreurs de syntaxe node --check",
+  "hooks": []
+}

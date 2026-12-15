@@ -1,0 +1,6 @@
+{
+  "name": "branch-guard",
+  "version": "1.0.0",
+  "description": "Block commits and pushes on protected branches (main, master)",
+  "hooks": []
+}

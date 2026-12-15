@@ -1,0 +1,755 @@
+{
+  "_comment": "DAG des pipelines — chaque phase déclare ses dépendances, criticité, retry",
+  "_launchPolicy": "D-1 (ADR-033) : ces pipelines ne sont lancés automatiquement que s'ils sont de CONTRÔLE (coordinator/pipeline-policy.js : data-migration, db-migrate, migration, review, security-audit, perf-audit) ; les pipelines de code ne partent que sur demande explicite (ada run --pipeline <nom>, POST /tasks {mode:'pipeline'}). Aucun pipeline n'est adaptatif par défaut (D-5) : opt-in --adaptive, expérimental.",
+  "_reviewFixes": "D-5 (ADR-033) : `reviewFixes: true` = phase de revue qui CORRIGE (consigne « revois et corrige » injectée par le noyau, coordinator/phase-context.js#REVIEW_FIX_CONSIGNE) ; jamais sur une phase `diffOnly`.",
+  "feature": {
+    "description": "Scaffolde une feature complète (db → tester → backend → frontend → coverage → review)",
+    "phases": [
+      {
+        "id": "schema",
+        "label": "Schéma DB + migration",
+        "agent": "db",
+        "domain": "data",
+        "tier": 1,
+        "required": true,
+        "maxRetries": 3,
+        "depends": [],
+        "stopOnFailure": true,
+        "produces": [
+          "schema"
+        ]
+      },
+      {
+        "id": "specs",
+        "label": "Specs TDD (RED)",
+        "agent": "tester",
+        "domain": "backend",
+        "tier": 2,
+        "required": true,
+        "maxRetries": 3,
+        "depends": [
+          "schema"
+        ],
+        "stopOnFailure": true,
+        "produces": [
+          "tests"
+        ]
+      },
+      {
+        "id": "backend",
+        "label": "Implémentation backend",
+        "agent": "nestjs",
+        "agentAlt": "drf",
+        "agentSelector": "backend",
+        "domain": "backend",
+        "tier": 3,
+        "required": true,
+        "maxRetries": 3,
+        "depends": [
+          "specs"
+        ],
+        "stopOnFailure": true,
+        "produces": [
+          "source"
+        ]
+      },
+      {
+        "id": "frontend",
+        "label": "Implémentation frontend",
+        "agent": "nextjs",
+        "domain": "frontend",
+        "tier": 2,
+        "required": false,
+        "maxRetries": 3,
+        "depends": [
+          "backend"
+        ],
+        "stopOnFailure": false,
+        "skipIf": [
+          "--api-only"
+        ],
+        "produces": [
+          "source"
+        ]
+      },
+      {
+        "id": "coverage",
+        "label": "Vérification coverage (GREEN)",
+        "agent": "tester",
+        "domain": "backend",
+        "tier": 1,
+        "required": true,
+        "maxRetries": 3,
+        "depends": [
+          "backend"
+        ],
+        "stopOnFailure": false,
+        "loopTo": "backend",
+        "maxLoops": 3
+      },
+      {
+        "id": "review",
+        "reviewFixes": true,
+        "label": "Code review final",
+        "agent": "reviewer",
+        "domain": "quality",
+        "tier": 3,
+        "required": true,
+        "maxRetries": 3,
+        "depends": [
+          "coverage"
+        ],
+        "stopOnFailure": true
+      },
+      {
+        "id": "deploy",
+        "label": "Déploiement staging",
+        "agent": "devops",
+        "domain": "quality",
+        "tier": 1,
+        "required": false,
+        "maxRetries": 1,
+        "depends": [
+          "review"
+        ],
+        "stopOnFailure": false,
+        "skipIf": [
+          "--no-deploy"
+        ],
+        "sideEffect": true
+      }
+    ]
+  },
+  "review": {
+    "description": "Code review du diff courant",
+    "phases": [
+      {
+        "id": "diff",
+        "label": "Collecte du diff",
+        "agent": "orchestrator",
+        "domain": "coordination",
+        "tier": 1,
+        "required": true,
+        "maxRetries": 3,
+        "depends": [],
+        "stopOnFailure": true,
+        "diffOnly": true,
+        "instructions": "Phase DIFF — LECTURE SEULE. Ne modifie, ne crée et ne supprime AUCUN fichier du projet. Produis le changement proposé (ou le diff courant à revoir) sous forme de diff unifié : soit dans un fichier `.patch`/`.diff` (ex. `ada-review.diff`), soit dans un bloc ```diff de ta réponse finale. La revue et l'application éventuelle sont faites par les phases suivantes. Contrôle du noyau : tout fichier du projet modifié par cette phase la passe en completed_with_errors."
+      },
+      {
+        "id": "review",
+        "reviewFixes": true,
+        "label": "Code review",
+        "agent": "reviewer",
+        "domain": "quality",
+        "tier": 3,
+        "required": true,
+        "maxRetries": 3,
+        "depends": [
+          "diff"
+        ],
+        "stopOnFailure": true
+      }
+    ]
+  },
+  "db-migrate": {
+    "description": "Génère et applique une migration SQL",
+    "phases": [
+      {
+        "id": "generate",
+        "label": "Génération SQL",
+        "agent": "db",
+        "domain": "data",
+        "tier": 2,
+        "required": true,
+        "maxRetries": 3,
+        "depends": [],
+        "stopOnFailure": true
+      },
+      {
+        "id": "apply",
+        "label": "Application migration",
+        "agent": "db",
+        "domain": "data",
+        "tier": 1,
+        "required": true,
+        "maxRetries": 0,
+        "depends": [
+          "generate"
+        ],
+        "stopOnFailure": true,
+        "skipIf": [
+          "--dry-run"
+        ],
+        "sideEffect": true
+      }
+    ]
+  },
+  "test": {
+    "description": "Lance les tests avec rapport de coverage",
+    "phases": [
+      {
+        "id": "unit",
+        "label": "Tests unitaires",
+        "agent": "tester",
+        "domain": "backend",
+        "tier": 1,
+        "required": true,
+        "maxRetries": 3,
+        "depends": [],
+        "stopOnFailure": false,
+        "produces": [
+          "tests"
+        ]
+      },
+      {
+        "id": "integration",
+        "label": "Tests d'intégration",
+        "agent": "tester",
+        "domain": "backend",
+        "tier": 2,
+        "required": false,
+        "maxRetries": 3,
+        "depends": [
+          "unit"
+        ],
+        "stopOnFailure": false
+      },
+      {
+        "id": "coverage",
+        "label": "Rapport coverage",
+        "agent": "tester",
+        "domain": "backend",
+        "tier": 1,
+        "required": true,
+        "maxRetries": 3,
+        "depends": [
+          "unit",
+          "integration"
+        ],
+        "stopOnFailure": false
+      }
+    ]
+  },
+  "hotfix": {
+    "description": "Fix urgent production — diagnostic → fix → review → deploy direct (pas de cycle TDD complet)",
+    "phases": [
+      {
+        "id": "diagnose",
+        "label": "Diagnostic et reproduction",
+        "agent": "reviewer",
+        "domain": "quality",
+        "tier": 2,
+        "required": true,
+        "maxRetries": 3,
+        "depends": [],
+        "stopOnFailure": true
+      },
+      {
+        "id": "fix",
+        "label": "Correction ciblée",
+        "agent": "nestjs",
+        "agentAlt": "drf",
+        "agentSelector": "backend",
+        "domain": "backend",
+        "tier": 3,
+        "required": true,
+        "maxRetries": 3,
+        "depends": [
+          "diagnose"
+        ],
+        "stopOnFailure": true
+      },
+      {
+        "id": "regression",
+        "label": "Test de non-régression",
+        "agent": "tester",
+        "domain": "backend",
+        "tier": 1,
+        "required": true,
+        "maxRetries": 3,
+        "depends": [
+          "fix"
+        ],
+        "stopOnFailure": true
+      },
+      {
+        "id": "review",
+        "reviewFixes": true,
+        "label": "Review sécurité du patch",
+        "agent": "reviewer",
+        "domain": "quality",
+        "tier": 3,
+        "required": true,
+        "maxRetries": 3,
+        "depends": [
+          "regression"
+        ],
+        "stopOnFailure": true
+      },
+      {
+        "id": "deploy",
+        "label": "Déploiement hotfix",
+        "agent": "devops",
+        "domain": "quality",
+        "tier": 1,
+        "required": true,
+        "maxRetries": 1,
+        "depends": [
+          "review"
+        ],
+        "stopOnFailure": true,
+        "skipIf": [
+          "--no-deploy"
+        ],
+        "sideEffect": true
+      }
+    ]
+  },
+  "migration": {
+    "description": "Migration DB sans downtime — expand/contract avec safety check et rollback plan",
+    "phases": [
+      {
+        "id": "design",
+        "label": "Conception migration (expand/contract)",
+        "agent": "db",
+        "domain": "data",
+        "tier": 2,
+        "required": true,
+        "maxRetries": 3,
+        "depends": [],
+        "stopOnFailure": true
+      },
+      {
+        "id": "safety",
+        "reviewFixes": true,
+        "label": "Safety check (idempotence, rollback, index concurrents)",
+        "agent": "reviewer",
+        "domain": "quality",
+        "tier": 3,
+        "required": true,
+        "maxRetries": 3,
+        "depends": [
+          "design"
+        ],
+        "stopOnFailure": true
+      },
+      {
+        "id": "apply",
+        "label": "Application migration",
+        "agent": "db",
+        "domain": "data",
+        "tier": 1,
+        "required": true,
+        "maxRetries": 0,
+        "depends": [
+          "safety"
+        ],
+        "stopOnFailure": true,
+        "skipIf": [
+          "--dry-run"
+        ],
+        "sideEffect": true
+      },
+      {
+        "id": "verify",
+        "label": "Vérification post-migration",
+        "agent": "tester",
+        "domain": "backend",
+        "tier": 1,
+        "required": true,
+        "maxRetries": 3,
+        "depends": [
+          "apply"
+        ],
+        "stopOnFailure": false
+      }
+    ]
+  },
+  "mobile": {
+    "description": "Feature mobile cross-platform — schema → backend → mobile → coverage → review",
+    "phases": [
+      {
+        "id": "schema",
+        "label": "Schéma DB + migration",
+        "agent": "db",
+        "domain": "data",
+        "tier": 1,
+        "required": true,
+        "maxRetries": 3,
+        "depends": [],
+        "stopOnFailure": true
+      },
+      {
+        "id": "specs",
+        "label": "Specs API + contrats",
+        "agent": "tester",
+        "domain": "backend",
+        "tier": 2,
+        "required": true,
+        "maxRetries": 3,
+        "depends": [
+          "schema"
+        ],
+        "stopOnFailure": true
+      },
+      {
+        "id": "backend",
+        "label": "API backend",
+        "agent": "nestjs",
+        "agentAlt": "drf",
+        "agentSelector": "backend",
+        "domain": "backend",
+        "tier": 3,
+        "required": true,
+        "maxRetries": 3,
+        "depends": [
+          "specs"
+        ],
+        "stopOnFailure": true
+      },
+      {
+        "id": "mobile",
+        "label": "Implémentation mobile",
+        "agent": "react-native",
+        "domain": "frontend",
+        "tier": 2,
+        "required": false,
+        "maxRetries": 3,
+        "depends": [
+          "backend"
+        ],
+        "stopOnFailure": false,
+        "skipIf": [
+          "--api-only"
+        ]
+      },
+      {
+        "id": "coverage",
+        "label": "Coverage API + mobile",
+        "agent": "tester",
+        "domain": "backend",
+        "tier": 1,
+        "required": true,
+        "maxRetries": 3,
+        "depends": [
+          "backend"
+        ],
+        "stopOnFailure": false
+      },
+      {
+        "id": "review",
+        "reviewFixes": true,
+        "label": "Review final",
+        "agent": "reviewer",
+        "domain": "quality",
+        "tier": 3,
+        "required": true,
+        "maxRetries": 3,
+        "depends": [
+          "coverage"
+        ],
+        "stopOnFailure": true
+      }
+    ]
+  },
+  "bug-fix": {
+    "description": "Diagnostic → fix → régression → review",
+    "phases": [
+      {
+        "id": "diagnose",
+        "label": "Diagnostic",
+        "agent": "reviewer",
+        "depends": [],
+        "required": true,
+        "maxRetries": 3,
+        "stopOnFailure": true,
+        "tier": 2
+      },
+      {
+        "id": "fix",
+        "label": "Correction",
+        "agent": "nestjs",
+        "depends": [
+          "diagnose"
+        ],
+        "required": true,
+        "maxRetries": 3,
+        "stopOnFailure": true,
+        "tier": 3
+      },
+      {
+        "id": "regression",
+        "label": "Tests régression",
+        "agent": "tester",
+        "depends": [
+          "fix"
+        ],
+        "required": true,
+        "maxRetries": 3,
+        "stopOnFailure": true,
+        "tier": 1
+      },
+      {
+        "id": "review",
+        "reviewFixes": true,
+        "label": "Review final",
+        "agent": "reviewer",
+        "depends": [
+          "regression"
+        ],
+        "required": true,
+        "maxRetries": 3,
+        "stopOnFailure": false,
+        "tier": 3
+      }
+    ]
+  },
+  "perf-audit": {
+    "description": "Audit performance — N+1, index, bundle, re-renders",
+    "phases": [
+      {
+        "id": "profile",
+        "label": "Profilage",
+        "agent": "performance-analyst",
+        "depends": [],
+        "required": true,
+        "maxRetries": 3,
+        "stopOnFailure": true,
+        "tier": 2
+      },
+      {
+        "id": "db-audit",
+        "label": "Audit DB",
+        "agent": "db",
+        "depends": [
+          "profile"
+        ],
+        "required": false,
+        "maxRetries": 3,
+        "stopOnFailure": false,
+        "tier": 1
+      },
+      {
+        "id": "fixes",
+        "label": "Optimisations",
+        "agent": "nestjs",
+        "depends": [
+          "profile",
+          "db-audit"
+        ],
+        "required": true,
+        "maxRetries": 3,
+        "stopOnFailure": false,
+        "tier": 2
+      },
+      {
+        "id": "review",
+        "reviewFixes": true,
+        "label": "Validation perf",
+        "agent": "performance-analyst",
+        "depends": [
+          "fixes"
+        ],
+        "required": true,
+        "maxRetries": 3,
+        "stopOnFailure": false,
+        "tier": 2
+      }
+    ]
+  },
+  "security-audit": {
+    "description": "OWASP audit complet — injections, auth, dépendances",
+    "phases": [
+      {
+        "id": "scan",
+        "label": "Scan OWASP",
+        "agent": "security-auditor",
+        "depends": [],
+        "required": true,
+        "maxRetries": 3,
+        "stopOnFailure": true,
+        "tier": 2
+      },
+      {
+        "id": "deps",
+        "label": "Audit dépendances",
+        "agent": "reviewer",
+        "depends": [],
+        "required": true,
+        "maxRetries": 3,
+        "stopOnFailure": false,
+        "tier": 1
+      },
+      {
+        "id": "fixes",
+        "label": "Corrections sécurité",
+        "agent": "security-auditor",
+        "depends": [
+          "scan",
+          "deps"
+        ],
+        "required": true,
+        "maxRetries": 3,
+        "stopOnFailure": true,
+        "tier": 3
+      },
+      {
+        "id": "verify",
+        "label": "Vérification finale",
+        "agent": "security-auditor",
+        "depends": [
+          "fixes"
+        ],
+        "required": true,
+        "maxRetries": 3,
+        "stopOnFailure": false,
+        "tier": 2
+      }
+    ]
+  },
+  "api-design": {
+    "description": "Conception API — contrat, validation, documentation",
+    "phases": [
+      {
+        "id": "requirements",
+        "label": "Analyse besoins",
+        "agent": "api-designer",
+        "depends": [],
+        "required": true,
+        "maxRetries": 3,
+        "stopOnFailure": true,
+        "tier": 2
+      },
+      {
+        "id": "contract",
+        "label": "Contrat OpenAPI",
+        "agent": "api-designer",
+        "depends": [
+          "requirements"
+        ],
+        "required": true,
+        "maxRetries": 3,
+        "stopOnFailure": true,
+        "tier": 2
+      },
+      {
+        "id": "review",
+        "reviewFixes": true,
+        "label": "Review architecture",
+        "agent": "technical-architect",
+        "depends": [
+          "contract"
+        ],
+        "required": true,
+        "maxRetries": 3,
+        "stopOnFailure": false,
+        "tier": 2
+      },
+      {
+        "id": "docs",
+        "label": "Documentation",
+        "agent": "doc-writer",
+        "depends": [
+          "contract"
+        ],
+        "required": false,
+        "maxRetries": 3,
+        "stopOnFailure": false,
+        "tier": 1
+      }
+    ]
+  },
+  "data-migration": {
+    "description": "Migration DB sans downtime — expand/contract, snapshot avant expand, compensation (restauration) soumise à approbation humaine",
+    "phases": [
+      {
+        "id": "plan",
+        "label": "Plan migration",
+        "agent": "migration-strategist",
+        "depends": [],
+        "required": true,
+        "maxRetries": 3,
+        "stopOnFailure": true,
+        "tier": 2
+      },
+      {
+        "id": "snapshot",
+        "label": "Snapshot avant expand (pg_dump, non destructif)",
+        "agent": "db",
+        "depends": [
+          "plan"
+        ],
+        "required": true,
+        "maxRetries": 3,
+        "stopOnFailure": true,
+        "tier": 1,
+        "instructions": "Snapshot NON DESTRUCTIF de la base cible AVANT l'expand, PRIS PAR LE NOYAU : exécuter `node {runJs} snapshot-take {runId}` (pg_dump --format=custom vers {snapshotDir}/before-expand.dump, puis manifeste {snapshotDir}/manifest.json : fichier, sha256, taille, date). Le noyau lit la base CIBLE du projet (ADA_TARGET_DATABASE_URL dans l'environnement, sinon « targetDatabaseUrl » de .ada/project.json ou ADA_TARGET_DATABASE_URL du .env du projet — jamais la DATABASE_URL de l'API ; refus explicite si absente) et la décompose en PGHOST/PGPORT/PGUSER/PGDATABASE + PGPASSFILE temporaire 0600 : ne JAMAIS passer, afficher ni journaliser une URL de connexion ou un mot de passe en argument (ps, journaux d'outil, transcript). Si pg_dump est indisponible, écrire un équivalent dans {snapshotDir} (snapshot managé du fournisseur exporté, etc.), le documenter dans {snapshotDir}/RESTORE.md, puis `node {runJs} snapshot-record {runId} --file <nom>`. Lecture seule : aucune modification de schéma ni de données. Le noyau refuse `done` tant que le manifeste n'existe pas ou que le sha256 ne correspond pas.",
+        "snapshot": true
+      },
+      {
+        "id": "expand",
+        "label": "Phase expand (additive)",
+        "agent": "db",
+        "depends": [
+          "snapshot"
+        ],
+        "required": true,
+        "maxRetries": 2,
+        "stopOnFailure": true,
+        "tier": 1,
+        "sideEffect": true,
+        "compensation": {
+          "phase": "restore-snapshot",
+          "on": "failure"
+        }
+      },
+      {
+        "id": "migrate-data",
+        "label": "Migration données",
+        "agent": "db",
+        "depends": [
+          "expand"
+        ],
+        "required": true,
+        "maxRetries": 2,
+        "stopOnFailure": true,
+        "tier": 1,
+        "sideEffect": true,
+        "compensation": {
+          "phase": "restore-snapshot",
+          "on": "failure"
+        }
+      },
+      {
+        "id": "contract",
+        "label": "Phase contract (cleanup)",
+        "agent": "db",
+        "depends": [
+          "migrate-data"
+        ],
+        "required": false,
+        "maxRetries": 1,
+        "stopOnFailure": false,
+        "tier": 1,
+        "sideEffect": true,
+        "instructions": "Phase contract (nettoyage destructif, sideEffect) : NON compensée par choix — le snapshot pris avant expand ne reflète plus l'état après migrate-data ; un échec de contract n'est jamais restauré automatiquement (stopOnFailure: false, décision humaine). Ne supprimer une colonne/table qu'après vérification que plus aucun code ne la lit."
+      },
+      {
+        "id": "restore-snapshot",
+        "label": "Compensation : restauration du snapshot (exécutée par le noyau après approbation humaine)",
+        "agent": "db",
+        "depends": [
+          "snapshot"
+        ],
+        "required": false,
+        "maxRetries": 0,
+        "stopOnFailure": true,
+        "tier": 2,
+        "sideEffect": true,
+        "restore": true,
+        "instructions": "Phase EXÉCUTÉE PAR LE NOYAU, jamais par un agent : l'approbation humaine de la compensation (après l'échec définitif de {compensationFor}) déclenche directement la restauration déterministe du snapshot (sha256 vérifié, restauration --clean sur la base cible du projet, comparaison à l'empreinte, {snapshotDir}/restore-manifest.json). Run compensated si diff 0, sinon phase en échec et run needs_decision."
+      }
+    ]
+  }
+}
