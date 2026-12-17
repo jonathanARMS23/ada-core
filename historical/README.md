@@ -1,5 +1,7 @@
 # ADA Core historique
 
+Pour un premier essai déterministe sans compte ni clé, suivez le [guide de cinq minutes](../README.md#essayez-en-5-minutes).
+
 Ce paquet Node 22.14+ embarque le coordinateur historique, ses pipelines, le routage et les ressources d’agents et de skills sélectionnées. L’interface CLI du cœur historique couvre la planification et l’exécution locale par un adaptateur, l’état, l’annulation et la reprise.
 
 ```sh
