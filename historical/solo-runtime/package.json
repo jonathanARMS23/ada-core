@@ -1,0 +1,28 @@
+{
+  "name": "@byarms/ada-core",
+  "version": "0.2.0-internal.7",
+  "private": true,
+  "license": "Apache-2.0",
+  "description": "Runtime solo ADA Core",
+  "engines": {
+    "node": ">=22.14"
+  },
+  "main": "./runtime.js",
+  "bin": {
+    "ada-core": "./cli.js"
+  },
+  "exports": {
+    ".": "./runtime.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "runtime.js",
+    "cli.js",
+    "openai.js",
+    "openai-worker.js",
+    "NOTICE"
+  ],
+  "scripts": {
+    "test": "node --test"
+  }
+}

@@ -1,0 +1,7 @@
+ADA Core
+Copyright (c) 2026 Jonathan Arms
+
+Le runtime utilise les modules intégrés de Node.js, dont node:sqlite.
+Node.js et SQLite ne sont pas redistribués dans cette archive.
+L’adaptateur OpenAI utilise une API externe. Aucun SDK, modèle ou actif OpenAI
+n’est embarqué. Les marques restent soumises aux droits de leurs titulaires.

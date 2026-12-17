@@ -1,0 +1,12 @@
+{
+  "name": "nestjs-pro",
+  "version": "1.0.0",
+  "description": "NestJS expert — Guards, Pipes, Interceptors, Prisma, e2e tests",
+  "author": "ADA",
+  "agent": "nestjs",
+  "tags": ["nestjs", "backend", "typescript"],
+  "priors": {
+    "winRate": 0.87,
+    "totalRuns": 63
+  }
+}

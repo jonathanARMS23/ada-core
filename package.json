@@ -23,6 +23,6 @@
     "NOTICE"
   ],
   "scripts": {
-    "test": "node --test"
+    "test": "node --test test/runtime.test.js"
   }
 }

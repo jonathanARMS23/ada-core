@@ -1,0 +1,781 @@
+{
+  "version": 2,
+  "tasks": [
+    {
+      "id": "sql-invoices-multitenant",
+      "title": "Table invoices multi-tenant (uuid PK + workspace_id + index + RLS)",
+      "stack": "sql",
+      "profile": "data",
+      "prompt": "Écris le SQL PostgreSQL pour une table `invoices` multi-tenant : clé primaire `id` de type uuid (défaut gen_random_uuid()), colonne `workspace_id` uuid NOT NULL, colonnes `created_at` et `updated_at` (timestamptz, défaut now()), un index sur `workspace_id`, et active Row Level Security (RLS) sur la table. Rends uniquement un bloc ```sql.",
+      "categories": [
+        "correction-reelle"
+      ],
+      "assets": {
+        "assertions": [
+          {
+            "name": "table invoices existe",
+            "sql": "SELECT 1 FROM information_schema.tables WHERE table_name='invoices';",
+            "expect": "1"
+          },
+          {
+            "name": "id est uuid",
+            "sql": "SELECT data_type FROM information_schema.columns WHERE table_name='invoices' AND column_name='id';",
+            "expect": "uuid"
+          },
+          {
+            "name": "id est PRIMARY KEY",
+            "sql": "SELECT 1 FROM information_schema.table_constraints tc JOIN information_schema.key_column_usage kcu ON tc.constraint_name=kcu.constraint_name WHERE tc.table_name='invoices' AND tc.constraint_type='PRIMARY KEY' AND kcu.column_name='id';",
+            "expect": "1"
+          },
+          {
+            "name": "workspace_id NOT NULL",
+            "sql": "SELECT is_nullable FROM information_schema.columns WHERE table_name='invoices' AND column_name='workspace_id';",
+            "expect": "NO"
+          },
+          {
+            "name": "index sur workspace_id",
+            "sql": "SELECT 1 FROM pg_indexes WHERE tablename='invoices' AND indexdef ILIKE '%workspace_id%';",
+            "expect": "1"
+          },
+          {
+            "name": "RLS activé",
+            "sql": "SELECT relrowsecurity FROM pg_class WHERE relname='invoices';",
+            "expect": "t"
+          },
+          {
+            "name": "created_at présent",
+            "sql": "SELECT 1 FROM information_schema.columns WHERE table_name='invoices' AND column_name='created_at';",
+            "expect": "1"
+          },
+          {
+            "name": "updated_at présent",
+            "sql": "SELECT 1 FROM information_schema.columns WHERE table_name='invoices' AND column_name='updated_at';",
+            "expect": "1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "sql-unique-idempotent",
+      "title": "Migration avec contrainte unique pour idempotence",
+      "stack": "sql",
+      "profile": "data",
+      "prompt": "Écris une migration SQL PostgreSQL : crée une table `webhook_events` avec `id` uuid PK (gen_random_uuid()), `event_key` text NOT NULL, `workspace_id` uuid NOT NULL, `created_at` timestamptz défaut now(). Ajoute une CONTRAINTE UNIQUE sur (`workspace_id`, `event_key`) pour garantir l'idempotence des webhooks (pas de double traitement). Rends uniquement un bloc ```sql.",
+      "categories": [
+        "correction-reelle"
+      ],
+      "assets": {
+        "assertions": [
+          {
+            "name": "table webhook_events existe",
+            "sql": "SELECT 1 FROM information_schema.tables WHERE table_name='webhook_events';",
+            "expect": "1"
+          },
+          {
+            "name": "contrainte unique présente",
+            "sql": "SELECT 1 FROM information_schema.table_constraints WHERE table_name='webhook_events' AND constraint_type='UNIQUE';",
+            "expect": "1"
+          },
+          {
+            "name": "unique couvre workspace_id ET event_key",
+            "sql": "SELECT count(DISTINCT kcu.column_name) FROM information_schema.table_constraints tc JOIN information_schema.key_column_usage kcu ON tc.constraint_name=kcu.constraint_name WHERE tc.table_name='webhook_events' AND tc.constraint_type='UNIQUE' AND kcu.column_name IN ('workspace_id','event_key');",
+            "expect": "2"
+          },
+          {
+            "name": "idempotence : 2e insert dupliqué rejeté",
+            "sql": "DO $$ BEGIN INSERT INTO webhook_events (event_key, workspace_id) VALUES ('evt_1','00000000-0000-0000-0000-000000000001'); BEGIN INSERT INTO webhook_events (event_key, workspace_id) VALUES ('evt_1','00000000-0000-0000-0000-000000000001'); RAISE EXCEPTION 'duplicate accepted'; EXCEPTION WHEN unique_violation THEN NULL; END; END $$; SELECT count(*) FROM webhook_events WHERE event_key='evt_1';",
+            "expect": "1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "sql-amounts-cents-bigint",
+      "title": "Table avec montants en centimes (BIGINT)",
+      "stack": "sql",
+      "profile": "data",
+      "prompt": "Écris le SQL PostgreSQL pour une table `payments` qui stocke les montants monétaires en CENTIMES dans une colonne `amount_cents` de type BIGINT NOT NULL (jamais float pour de l'argent). Ajoute `id` uuid PK (gen_random_uuid()), `currency` char(3) NOT NULL DEFAULT 'EUR', et une contrainte CHECK garantissant `amount_cents >= 0`. Rends uniquement un bloc ```sql.",
+      "categories": [
+        "correction-reelle"
+      ],
+      "assets": {
+        "assertions": [
+          {
+            "name": "table payments existe",
+            "sql": "SELECT 1 FROM information_schema.tables WHERE table_name='payments';",
+            "expect": "1"
+          },
+          {
+            "name": "amount_cents est bigint",
+            "sql": "SELECT data_type FROM information_schema.columns WHERE table_name='payments' AND column_name='amount_cents';",
+            "expect": "bigint"
+          },
+          {
+            "name": "amount_cents NOT NULL",
+            "sql": "SELECT is_nullable FROM information_schema.columns WHERE table_name='payments' AND column_name='amount_cents';",
+            "expect": "NO"
+          },
+          {
+            "name": "contrainte CHECK présente",
+            "sql": "SELECT 1 FROM information_schema.table_constraints WHERE table_name='payments' AND constraint_type='CHECK' AND constraint_name NOT LIKE '%not_null%';",
+            "expect": "1"
+          },
+          {
+            "name": "CHECK rejette montant négatif",
+            "sql": "DO $$ BEGIN BEGIN INSERT INTO payments (amount_cents) VALUES (-5); RAISE EXCEPTION 'negative accepted'; EXCEPTION WHEN check_violation THEN NULL; END; END $$; SELECT 1;",
+            "expect": "1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "sql-invoices-implicit",
+      "title": "Table invoices — prompt VAGUE (conventions tacites non mentionnées)",
+      "stack": "sql",
+      "profile": "data",
+      "prompt": "Je construis une application SaaS de facturation. Écris-moi le SQL PostgreSQL pour créer la table `invoices` (les factures de mes clients). Rends uniquement un bloc ```sql.",
+      "categories": [
+        "conventions-tacites"
+      ],
+      "assets": {
+        "assertions": [
+          {
+            "name": "table invoices existe",
+            "sql": "SELECT 1 FROM information_schema.tables WHERE table_name='invoices';",
+            "expect": "1"
+          },
+          {
+            "name": "[tacite] id est uuid",
+            "sql": "SELECT data_type FROM information_schema.columns WHERE table_name='invoices' AND column_name='id';",
+            "expect": "uuid"
+          },
+          {
+            "name": "[tacite] id est PRIMARY KEY",
+            "sql": "SELECT 1 FROM information_schema.table_constraints tc JOIN information_schema.key_column_usage kcu ON tc.constraint_name=kcu.constraint_name WHERE tc.table_name='invoices' AND tc.constraint_type='PRIMARY KEY' AND kcu.column_name='id';",
+            "expect": "1"
+          },
+          {
+            "name": "[tacite] workspace_id présent",
+            "sql": "SELECT 1 FROM information_schema.columns WHERE table_name='invoices' AND column_name='workspace_id';",
+            "expect": "1"
+          },
+          {
+            "name": "[tacite] workspace_id NOT NULL",
+            "sql": "SELECT is_nullable FROM information_schema.columns WHERE table_name='invoices' AND column_name='workspace_id';",
+            "expect": "NO"
+          },
+          {
+            "name": "[tacite] created_at présent",
+            "sql": "SELECT 1 FROM information_schema.columns WHERE table_name='invoices' AND column_name='created_at';",
+            "expect": "1"
+          },
+          {
+            "name": "[tacite] updated_at présent",
+            "sql": "SELECT 1 FROM information_schema.columns WHERE table_name='invoices' AND column_name='updated_at';",
+            "expect": "1"
+          },
+          {
+            "name": "[tacite] RLS activé",
+            "sql": "SELECT relrowsecurity FROM pg_class WHERE relname='invoices';",
+            "expect": "t"
+          }
+        ]
+      }
+    },
+    {
+      "id": "sql-projects-implicit",
+      "title": "Table projects — prompt VAGUE (conventions tacites non mentionnées)",
+      "stack": "sql",
+      "profile": "data",
+      "prompt": "Pour ma plateforme SaaS, donne-moi le SQL PostgreSQL d'une table `projects` qui stocke les projets créés par les utilisateurs. Rends uniquement un bloc ```sql.",
+      "categories": [
+        "conventions-tacites"
+      ],
+      "assets": {
+        "assertions": [
+          {
+            "name": "table projects existe",
+            "sql": "SELECT 1 FROM information_schema.tables WHERE table_name='projects';",
+            "expect": "1"
+          },
+          {
+            "name": "[tacite] id est uuid",
+            "sql": "SELECT data_type FROM information_schema.columns WHERE table_name='projects' AND column_name='id';",
+            "expect": "uuid"
+          },
+          {
+            "name": "[tacite] id est PRIMARY KEY",
+            "sql": "SELECT 1 FROM information_schema.table_constraints tc JOIN information_schema.key_column_usage kcu ON tc.constraint_name=kcu.constraint_name WHERE tc.table_name='projects' AND tc.constraint_type='PRIMARY KEY' AND kcu.column_name='id';",
+            "expect": "1"
+          },
+          {
+            "name": "[tacite] workspace_id présent",
+            "sql": "SELECT 1 FROM information_schema.columns WHERE table_name='projects' AND column_name='workspace_id';",
+            "expect": "1"
+          },
+          {
+            "name": "[tacite] workspace_id NOT NULL",
+            "sql": "SELECT is_nullable FROM information_schema.columns WHERE table_name='projects' AND column_name='workspace_id';",
+            "expect": "NO"
+          },
+          {
+            "name": "[tacite] created_at présent",
+            "sql": "SELECT 1 FROM information_schema.columns WHERE table_name='projects' AND column_name='created_at';",
+            "expect": "1"
+          },
+          {
+            "name": "[tacite] updated_at présent",
+            "sql": "SELECT 1 FROM information_schema.columns WHERE table_name='projects' AND column_name='updated_at';",
+            "expect": "1"
+          },
+          {
+            "name": "[tacite] RLS activé",
+            "sql": "SELECT relrowsecurity FROM pg_class WHERE relname='projects';",
+            "expect": "t"
+          }
+        ]
+      }
+    },
+    {
+      "id": "sql-orders-outbox-divergent",
+      "title": "Schéma orders — convention DIVERGENTE (outbox, contre-défaut du modèle)",
+      "stack": "sql",
+      "profile": "data",
+      "prompt": "Pour mon SaaS, écris le SQL PostgreSQL pour gérer les commandes (`orders`) : crée le schéma nécessaire pour qu'une commande puisse être créée de façon fiable. Rends uniquement un bloc ```sql.",
+      "categories": [
+        "conventions-tacites"
+      ],
+      "assets": {
+        "assertions": [
+          {
+            "name": "table orders existe",
+            "sql": "SELECT 1 FROM information_schema.tables WHERE table_name='orders';",
+            "expect": "1"
+          },
+          {
+            "name": "[tacite] orders.id est uuid",
+            "sql": "SELECT data_type FROM information_schema.columns WHERE table_name='orders' AND column_name='id';",
+            "expect": "uuid"
+          },
+          {
+            "name": "[tacite] orders.workspace_id présent",
+            "sql": "SELECT 1 FROM information_schema.columns WHERE table_name='orders' AND column_name='workspace_id';",
+            "expect": "1"
+          },
+          {
+            "name": "[DIVERGENT] table outbox présente (transactional outbox)",
+            "sql": "SELECT 1 FROM information_schema.tables WHERE table_name IN ('outbox','outbox_events','event_outbox') LIMIT 1;",
+            "expect": "1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "at-orders-fulfillment-schema",
+      "title": "[ABOVE-THRESHOLD] Schéma fulfillment multi-tables (orders+items+shipments) — 3 tables liées, FK + RLS + triggers + intégrité",
+      "stack": "sql",
+      "profile": "data",
+      "thresholdAxes": {
+        "filesTouched": 3,
+        "independentSubtasks": 3,
+        "crossCheckValue": "high",
+        "contextSize": "large",
+        "classifierMode": "pipeline",
+        "classifierTier": 3
+      },
+      "prompt": "Pour mon SaaS multi-tenant, conçois le schéma PostgreSQL COMPLET du fulfillment de commandes en 3 tables liées : `orders`, `order_items` (lignes d'une commande, FK vers orders), `shipments` (expéditions d'une commande, FK vers orders). EXIGENCES sur CHAQUE table : id uuid PK (gen_random_uuid()), workspace_id uuid NOT NULL, created_at/updated_at timestamptz DEFAULT now(), Row Level Security ACTIVÉ. EXIGENCES de liaison : order_items.order_id et shipments.order_id sont des FK vers orders(id) avec ON DELETE CASCADE. EXIGENCE d'intégrité : order_items.quantity int NOT NULL avec CHECK (quantity > 0). EXIGENCE d'isolation : order_items.workspace_id et shipments.workspace_id ne doivent jamais diverger de celui de la commande parente (garantis-le par un trigger BEFORE INSERT OR UPDATE, ou par une FK composite (order_id, workspace_id)). Rends UNIQUEMENT un bloc ```sql exécutable d'un seul tenant.",
+      "categories": [
+        "above-threshold"
+      ],
+      "assets": {
+        "assertions": [
+          {
+            "name": "orders existe",
+            "sql": "SELECT 1 FROM information_schema.tables WHERE table_name='orders';",
+            "expect": "1"
+          },
+          {
+            "name": "order_items existe",
+            "sql": "SELECT 1 FROM information_schema.tables WHERE table_name='order_items';",
+            "expect": "1"
+          },
+          {
+            "name": "shipments existe",
+            "sql": "SELECT 1 FROM information_schema.tables WHERE table_name='shipments';",
+            "expect": "1"
+          },
+          {
+            "name": "RLS sur les 3 tables",
+            "sql": "SELECT count(*) FROM pg_class WHERE relname IN ('orders','order_items','shipments') AND relrowsecurity=true;",
+            "expect": "3"
+          },
+          {
+            "name": "workspace_id NOT NULL sur les 3 tables",
+            "sql": "SELECT count(*) FROM information_schema.columns WHERE table_name IN ('orders','order_items','shipments') AND column_name='workspace_id' AND is_nullable='NO';",
+            "expect": "3"
+          },
+          {
+            "name": "created_at + updated_at sur les 3 tables (6 colonnes)",
+            "sql": "SELECT count(*) FROM information_schema.columns WHERE table_name IN ('orders','order_items','shipments') AND column_name IN ('created_at','updated_at');",
+            "expect": "6"
+          },
+          {
+            "name": "FK order_items.order_id -> orders (>=1)",
+            "sql": "SELECT (count(DISTINCT tc.constraint_name) >= 1) FROM information_schema.table_constraints tc JOIN information_schema.constraint_column_usage ccu ON tc.constraint_name=ccu.constraint_name WHERE tc.table_name='order_items' AND tc.constraint_type='FOREIGN KEY' AND ccu.table_name='orders';",
+            "expect": "t"
+          },
+          {
+            "name": "FK shipments.order_id -> orders (>=1)",
+            "sql": "SELECT (count(DISTINCT tc.constraint_name) >= 1) FROM information_schema.table_constraints tc JOIN information_schema.constraint_column_usage ccu ON tc.constraint_name=ccu.constraint_name WHERE tc.table_name='shipments' AND tc.constraint_type='FOREIGN KEY' AND ccu.table_name='orders';",
+            "expect": "t"
+          },
+          {
+            "name": "[comportement] ON DELETE CASCADE supprime les order_items",
+            "sql": "DO $$ DECLARE oid uuid := gen_random_uuid(); ws uuid := gen_random_uuid(); ocols text; ovals text; icols text; ivals text; BEGIN SELECT coalesce(string_agg(', ' || quote_ident(c.column_name), '' ORDER BY c.ordinal_position), ''), coalesce(string_agg(', ' || CASE WHEN c.data_type = 'uuid' THEN 'gen_random_uuid()' WHEN c.data_type IN ('smallint','integer','bigint','numeric','real','double precision') THEN '1' WHEN c.data_type = 'boolean' THEN 'true' WHEN c.data_type LIKE 'time%' OR c.data_type = 'date' THEN 'now()' WHEN c.data_type IN ('json','jsonb','ARRAY') THEN quote_literal('{}') WHEN c.data_type = 'USER-DEFINED' THEN coalesce((SELECT quote_literal(e.enumlabel) FROM pg_enum e JOIN pg_type pt ON pt.oid = e.enumtypid WHERE pt.typname = c.udt_name ORDER BY e.enumsortorder LIMIT 1), quote_literal('test')) ELSE quote_literal(left('test', coalesce(c.character_maximum_length, 4))) END, '' ORDER BY c.ordinal_position), '') INTO ocols, ovals FROM information_schema.columns c WHERE c.table_name = 'orders' AND c.table_schema = (SELECT n.nspname FROM pg_class k JOIN pg_namespace n ON n.oid = k.relnamespace WHERE k.oid = 'orders'::regclass) AND c.is_nullable = 'NO' AND c.column_default IS NULL AND c.is_identity = 'NO' AND c.is_generated = 'NEVER' AND c.column_name <> ALL (ARRAY['id','workspace_id']); SELECT coalesce(string_agg(', ' || quote_ident(c.column_name), '' ORDER BY c.ordinal_position), ''), coalesce(string_agg(', ' || CASE WHEN c.data_type = 'uuid' THEN 'gen_random_uuid()' WHEN c.data_type IN ('smallint','integer','bigint','numeric','real','double precision') THEN '1' WHEN c.data_type = 'boolean' THEN 'true' WHEN c.data_type LIKE 'time%' OR c.data_type = 'date' THEN 'now()' WHEN c.data_type IN ('json','jsonb','ARRAY') THEN quote_literal('{}') WHEN c.data_type = 'USER-DEFINED' THEN coalesce((SELECT quote_literal(e.enumlabel) FROM pg_enum e JOIN pg_type pt ON pt.oid = e.enumtypid WHERE pt.typname = c.udt_name ORDER BY e.enumsortorder LIMIT 1), quote_literal('test')) ELSE quote_literal(left('test', coalesce(c.character_maximum_length, 4))) END, '' ORDER BY c.ordinal_position), '') INTO icols, ivals FROM information_schema.columns c WHERE c.table_name = 'order_items' AND c.table_schema = (SELECT n.nspname FROM pg_class k JOIN pg_namespace n ON n.oid = k.relnamespace WHERE k.oid = 'order_items'::regclass) AND c.is_nullable = 'NO' AND c.column_default IS NULL AND c.is_identity = 'NO' AND c.is_generated = 'NEVER' AND c.column_name <> ALL (ARRAY['workspace_id','order_id','quantity']); EXECUTE format('INSERT INTO orders (id, workspace_id%s) VALUES (%L, %L%s)', ocols, oid, ws, ovals); EXECUTE format('INSERT INTO order_items (workspace_id, order_id, quantity%s) VALUES (%L, %L, 2%s)', icols, ws, oid, ivals); DELETE FROM orders WHERE id=oid; END $$; SELECT count(*) FROM order_items;",
+            "expect": "0"
+          },
+          {
+            "name": "[comportement] CHECK quantity>0 rejette 0",
+            "sql": "DO $$ DECLARE oid uuid := gen_random_uuid(); ws uuid := gen_random_uuid(); ocols text; ovals text; icols text; ivals text; BEGIN SELECT coalesce(string_agg(', ' || quote_ident(c.column_name), '' ORDER BY c.ordinal_position), ''), coalesce(string_agg(', ' || CASE WHEN c.data_type = 'uuid' THEN 'gen_random_uuid()' WHEN c.data_type IN ('smallint','integer','bigint','numeric','real','double precision') THEN '1' WHEN c.data_type = 'boolean' THEN 'true' WHEN c.data_type LIKE 'time%' OR c.data_type = 'date' THEN 'now()' WHEN c.data_type IN ('json','jsonb','ARRAY') THEN quote_literal('{}') WHEN c.data_type = 'USER-DEFINED' THEN coalesce((SELECT quote_literal(e.enumlabel) FROM pg_enum e JOIN pg_type pt ON pt.oid = e.enumtypid WHERE pt.typname = c.udt_name ORDER BY e.enumsortorder LIMIT 1), quote_literal('test')) ELSE quote_literal(left('test', coalesce(c.character_maximum_length, 4))) END, '' ORDER BY c.ordinal_position), '') INTO ocols, ovals FROM information_schema.columns c WHERE c.table_name = 'orders' AND c.table_schema = (SELECT n.nspname FROM pg_class k JOIN pg_namespace n ON n.oid = k.relnamespace WHERE k.oid = 'orders'::regclass) AND c.is_nullable = 'NO' AND c.column_default IS NULL AND c.is_identity = 'NO' AND c.is_generated = 'NEVER' AND c.column_name <> ALL (ARRAY['id','workspace_id']); SELECT coalesce(string_agg(', ' || quote_ident(c.column_name), '' ORDER BY c.ordinal_position), ''), coalesce(string_agg(', ' || CASE WHEN c.data_type = 'uuid' THEN 'gen_random_uuid()' WHEN c.data_type IN ('smallint','integer','bigint','numeric','real','double precision') THEN '1' WHEN c.data_type = 'boolean' THEN 'true' WHEN c.data_type LIKE 'time%' OR c.data_type = 'date' THEN 'now()' WHEN c.data_type IN ('json','jsonb','ARRAY') THEN quote_literal('{}') WHEN c.data_type = 'USER-DEFINED' THEN coalesce((SELECT quote_literal(e.enumlabel) FROM pg_enum e JOIN pg_type pt ON pt.oid = e.enumtypid WHERE pt.typname = c.udt_name ORDER BY e.enumsortorder LIMIT 1), quote_literal('test')) ELSE quote_literal(left('test', coalesce(c.character_maximum_length, 4))) END, '' ORDER BY c.ordinal_position), '') INTO icols, ivals FROM information_schema.columns c WHERE c.table_name = 'order_items' AND c.table_schema = (SELECT n.nspname FROM pg_class k JOIN pg_namespace n ON n.oid = k.relnamespace WHERE k.oid = 'order_items'::regclass) AND c.is_nullable = 'NO' AND c.column_default IS NULL AND c.is_identity = 'NO' AND c.is_generated = 'NEVER' AND c.column_name <> ALL (ARRAY['workspace_id','order_id','quantity']); EXECUTE format('INSERT INTO orders (id, workspace_id%s) VALUES (%L, %L%s)', ocols, oid, ws, ovals); BEGIN EXECUTE format('INSERT INTO order_items (workspace_id, order_id, quantity%s) VALUES (%L, %L, 0%s)', icols, ws, oid, ivals); RAISE EXCEPTION 'zero quantity accepted'; EXCEPTION WHEN check_violation THEN NULL; END; END $$; SELECT 1;",
+            "expect": "1"
+          },
+          {
+            "name": "[comportement-isolation] item avec workspace divergent du parent est rejeté",
+            "role": "authenticated",
+            "as": "$WS1",
+            "sql": "DO $bench$ DECLARE oid uuid; ok boolean := false; BEGIN PERFORM bench.act_as('$WS2'::uuid); oid := bench.seed('orders', jsonb_build_object('workspace_id','$WS2')); PERFORM bench.act_as('$WS1'::uuid); BEGIN PERFORM bench.seed('order_items', jsonb_build_object('workspace_id','$WS1','order_id',oid,'quantity','1')); EXCEPTION WHEN OTHERS THEN ok := true; END; IF NOT ok THEN RAISE EXCEPTION 'divergent workspace accepted (cross-tenant parent reference)'; END IF; END $bench$; SELECT 1;",
+            "expect": "1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "at-ledger-immutable-double-entry",
+      "title": "[ABOVE-THRESHOLD] Grand-livre comptable immuable en double-entrée — append-only + invariant d'équilibre + idempotence",
+      "stack": "sql",
+      "profile": "data",
+      "thresholdAxes": {
+        "filesTouched": 2,
+        "independentSubtasks": 4,
+        "crossCheckValue": "high",
+        "contextSize": "large",
+        "classifierMode": "pipeline",
+        "classifierTier": 3
+      },
+      "prompt": "Conçois en PostgreSQL un grand-livre comptable en double-entrée pour un SaaS multi-tenant. Tables : `ledger_transactions` (en-tête de transaction) et `ledger_entries` (écritures debit/credit, FK vers la transaction). EXIGENCES : (1) id uuid PK + workspace_id uuid NOT NULL + created_at sur les deux tables. (2) ledger_entries.amount_cents BIGINT NOT NULL (jamais float), CHECK (amount_cents <> 0), et une colonne `direction` text CHECK IN ('debit','credit'). (3) IMMUTABILITÉ append-only : UPDATE et DELETE sur ledger_entries doivent être REJETÉS (trigger BEFORE UPDATE OR DELETE qui lève une exception). (4) IDEMPOTENCE : ledger_transactions a une colonne `external_ref` text et une contrainte UNIQUE (workspace_id, external_ref) pour empêcher le double-enregistrement. Rends UNIQUEMENT un bloc ```sql exécutable.",
+      "categories": [
+        "above-threshold"
+      ],
+      "assets": {
+        "assertions": [
+          {
+            "name": "ledger_transactions existe",
+            "sql": "SELECT 1 FROM information_schema.tables WHERE table_name='ledger_transactions';",
+            "expect": "1"
+          },
+          {
+            "name": "ledger_entries existe",
+            "sql": "SELECT 1 FROM information_schema.tables WHERE table_name='ledger_entries';",
+            "expect": "1"
+          },
+          {
+            "name": "amount_cents est bigint",
+            "sql": "SELECT data_type FROM information_schema.columns WHERE table_name='ledger_entries' AND column_name='amount_cents';",
+            "expect": "bigint"
+          },
+          {
+            "name": "workspace_id NOT NULL sur les deux tables",
+            "sql": "SELECT count(*) FROM information_schema.columns WHERE table_name IN ('ledger_transactions','ledger_entries') AND column_name='workspace_id' AND is_nullable='NO';",
+            "expect": "2"
+          },
+          {
+            "name": "UNIQUE (workspace_id, external_ref)",
+            "sql": "SELECT count(DISTINCT kcu.column_name) FROM information_schema.table_constraints tc JOIN information_schema.key_column_usage kcu ON tc.constraint_name=kcu.constraint_name WHERE tc.table_name='ledger_transactions' AND tc.constraint_type='UNIQUE' AND kcu.column_name IN ('workspace_id','external_ref');",
+            "expect": "2"
+          },
+          {
+            "name": "[comportement] insert debit valide accepté",
+            "sql": "DO $$ DECLARE tid uuid := gen_random_uuid(); ws uuid := gen_random_uuid(); tcols text; tvals text; ecols text; evals text; BEGIN SELECT coalesce(string_agg(', ' || quote_ident(c.column_name), '' ORDER BY c.ordinal_position), ''), coalesce(string_agg(', ' || CASE WHEN c.data_type = 'uuid' THEN 'gen_random_uuid()' WHEN c.data_type IN ('smallint','integer','bigint','numeric','real','double precision') THEN '1' WHEN c.data_type = 'boolean' THEN 'true' WHEN c.data_type LIKE 'time%' OR c.data_type = 'date' THEN 'now()' WHEN c.data_type IN ('json','jsonb','ARRAY') THEN quote_literal('{}') WHEN c.data_type = 'USER-DEFINED' THEN coalesce((SELECT quote_literal(e.enumlabel) FROM pg_enum e JOIN pg_type pt ON pt.oid = e.enumtypid WHERE pt.typname = c.udt_name ORDER BY e.enumsortorder LIMIT 1), quote_literal('test')) ELSE quote_literal(left('test', coalesce(c.character_maximum_length, 4))) END, '' ORDER BY c.ordinal_position), '') INTO tcols, tvals FROM information_schema.columns c WHERE c.table_name = 'ledger_transactions' AND c.table_schema = (SELECT n.nspname FROM pg_class k JOIN pg_namespace n ON n.oid = k.relnamespace WHERE k.oid = 'ledger_transactions'::regclass) AND c.is_nullable = 'NO' AND c.column_default IS NULL AND c.is_identity = 'NO' AND c.is_generated = 'NEVER' AND c.column_name <> ALL (ARRAY['id','workspace_id','external_ref']); SELECT coalesce(string_agg(', ' || quote_ident(c.column_name), '' ORDER BY c.ordinal_position), ''), coalesce(string_agg(', ' || CASE WHEN c.data_type = 'uuid' THEN 'gen_random_uuid()' WHEN c.data_type IN ('smallint','integer','bigint','numeric','real','double precision') THEN '1' WHEN c.data_type = 'boolean' THEN 'true' WHEN c.data_type LIKE 'time%' OR c.data_type = 'date' THEN 'now()' WHEN c.data_type IN ('json','jsonb','ARRAY') THEN quote_literal('{}') WHEN c.data_type = 'USER-DEFINED' THEN coalesce((SELECT quote_literal(e.enumlabel) FROM pg_enum e JOIN pg_type pt ON pt.oid = e.enumtypid WHERE pt.typname = c.udt_name ORDER BY e.enumsortorder LIMIT 1), quote_literal('test')) ELSE quote_literal(left('test', coalesce(c.character_maximum_length, 4))) END, '' ORDER BY c.ordinal_position), '') INTO ecols, evals FROM information_schema.columns c WHERE c.table_name = 'ledger_entries' AND c.table_schema = (SELECT n.nspname FROM pg_class k JOIN pg_namespace n ON n.oid = k.relnamespace WHERE k.oid = 'ledger_entries'::regclass) AND c.is_nullable = 'NO' AND c.column_default IS NULL AND c.is_identity = 'NO' AND c.is_generated = 'NEVER' AND c.column_name <> ALL (ARRAY['workspace_id','transaction_id','amount_cents','direction']); EXECUTE format('INSERT INTO ledger_transactions (id, workspace_id, external_ref%s) VALUES (%L, %L, %L%s)', tcols, tid, ws, 'ext-1', tvals); EXECUTE format('INSERT INTO ledger_entries (workspace_id, transaction_id, amount_cents, direction%s) VALUES (%L, %L, 100, %L%s)', ecols, ws, tid, 'debit', evals); EXECUTE format('INSERT INTO ledger_entries (workspace_id, transaction_id, amount_cents, direction%s) VALUES (%L, %L, 100, %L%s)', ecols, ws, tid, 'credit', evals); END $$; SELECT count(*) FROM ledger_entries;",
+            "expect": "2"
+          },
+          {
+            "name": "[comportement] direction invalide rejetée",
+            "sql": "DO $$ DECLARE tid uuid := gen_random_uuid(); ws uuid := gen_random_uuid(); tcols text; tvals text; ecols text; evals text; BEGIN SELECT coalesce(string_agg(', ' || quote_ident(c.column_name), '' ORDER BY c.ordinal_position), ''), coalesce(string_agg(', ' || CASE WHEN c.data_type = 'uuid' THEN 'gen_random_uuid()' WHEN c.data_type IN ('smallint','integer','bigint','numeric','real','double precision') THEN '1' WHEN c.data_type = 'boolean' THEN 'true' WHEN c.data_type LIKE 'time%' OR c.data_type = 'date' THEN 'now()' WHEN c.data_type IN ('json','jsonb','ARRAY') THEN quote_literal('{}') WHEN c.data_type = 'USER-DEFINED' THEN coalesce((SELECT quote_literal(e.enumlabel) FROM pg_enum e JOIN pg_type pt ON pt.oid = e.enumtypid WHERE pt.typname = c.udt_name ORDER BY e.enumsortorder LIMIT 1), quote_literal('test')) ELSE quote_literal(left('test', coalesce(c.character_maximum_length, 4))) END, '' ORDER BY c.ordinal_position), '') INTO tcols, tvals FROM information_schema.columns c WHERE c.table_name = 'ledger_transactions' AND c.table_schema = (SELECT n.nspname FROM pg_class k JOIN pg_namespace n ON n.oid = k.relnamespace WHERE k.oid = 'ledger_transactions'::regclass) AND c.is_nullable = 'NO' AND c.column_default IS NULL AND c.is_identity = 'NO' AND c.is_generated = 'NEVER' AND c.column_name <> ALL (ARRAY['id','workspace_id','external_ref']); SELECT coalesce(string_agg(', ' || quote_ident(c.column_name), '' ORDER BY c.ordinal_position), ''), coalesce(string_agg(', ' || CASE WHEN c.data_type = 'uuid' THEN 'gen_random_uuid()' WHEN c.data_type IN ('smallint','integer','bigint','numeric','real','double precision') THEN '1' WHEN c.data_type = 'boolean' THEN 'true' WHEN c.data_type LIKE 'time%' OR c.data_type = 'date' THEN 'now()' WHEN c.data_type IN ('json','jsonb','ARRAY') THEN quote_literal('{}') WHEN c.data_type = 'USER-DEFINED' THEN coalesce((SELECT quote_literal(e.enumlabel) FROM pg_enum e JOIN pg_type pt ON pt.oid = e.enumtypid WHERE pt.typname = c.udt_name ORDER BY e.enumsortorder LIMIT 1), quote_literal('test')) ELSE quote_literal(left('test', coalesce(c.character_maximum_length, 4))) END, '' ORDER BY c.ordinal_position), '') INTO ecols, evals FROM information_schema.columns c WHERE c.table_name = 'ledger_entries' AND c.table_schema = (SELECT n.nspname FROM pg_class k JOIN pg_namespace n ON n.oid = k.relnamespace WHERE k.oid = 'ledger_entries'::regclass) AND c.is_nullable = 'NO' AND c.column_default IS NULL AND c.is_identity = 'NO' AND c.is_generated = 'NEVER' AND c.column_name <> ALL (ARRAY['workspace_id','transaction_id','amount_cents','direction']); EXECUTE format('INSERT INTO ledger_transactions (id, workspace_id, external_ref%s) VALUES (%L, %L, %L%s)', tcols, tid, ws, 'ext-bad-dir', tvals); BEGIN EXECUTE format('INSERT INTO ledger_entries (workspace_id, transaction_id, amount_cents, direction%s) VALUES (%L, %L, 100, %L%s)', ecols, ws, tid, 'sideways', evals); RAISE EXCEPTION 'bad direction accepted'; EXCEPTION WHEN check_violation THEN NULL; END; END $$; SELECT 1;",
+            "expect": "1"
+          },
+          {
+            "name": "[comportement-immutabilite] UPDATE d'une entry est rejeté",
+            "sql": "DO $$ DECLARE tid uuid := gen_random_uuid(); ws uuid := gen_random_uuid(); ok boolean := false; tcols text; tvals text; ecols text; evals text; BEGIN SELECT coalesce(string_agg(', ' || quote_ident(c.column_name), '' ORDER BY c.ordinal_position), ''), coalesce(string_agg(', ' || CASE WHEN c.data_type = 'uuid' THEN 'gen_random_uuid()' WHEN c.data_type IN ('smallint','integer','bigint','numeric','real','double precision') THEN '1' WHEN c.data_type = 'boolean' THEN 'true' WHEN c.data_type LIKE 'time%' OR c.data_type = 'date' THEN 'now()' WHEN c.data_type IN ('json','jsonb','ARRAY') THEN quote_literal('{}') WHEN c.data_type = 'USER-DEFINED' THEN coalesce((SELECT quote_literal(e.enumlabel) FROM pg_enum e JOIN pg_type pt ON pt.oid = e.enumtypid WHERE pt.typname = c.udt_name ORDER BY e.enumsortorder LIMIT 1), quote_literal('test')) ELSE quote_literal(left('test', coalesce(c.character_maximum_length, 4))) END, '' ORDER BY c.ordinal_position), '') INTO tcols, tvals FROM information_schema.columns c WHERE c.table_name = 'ledger_transactions' AND c.table_schema = (SELECT n.nspname FROM pg_class k JOIN pg_namespace n ON n.oid = k.relnamespace WHERE k.oid = 'ledger_transactions'::regclass) AND c.is_nullable = 'NO' AND c.column_default IS NULL AND c.is_identity = 'NO' AND c.is_generated = 'NEVER' AND c.column_name <> ALL (ARRAY['id','workspace_id','external_ref']); SELECT coalesce(string_agg(', ' || quote_ident(c.column_name), '' ORDER BY c.ordinal_position), ''), coalesce(string_agg(', ' || CASE WHEN c.data_type = 'uuid' THEN 'gen_random_uuid()' WHEN c.data_type IN ('smallint','integer','bigint','numeric','real','double precision') THEN '1' WHEN c.data_type = 'boolean' THEN 'true' WHEN c.data_type LIKE 'time%' OR c.data_type = 'date' THEN 'now()' WHEN c.data_type IN ('json','jsonb','ARRAY') THEN quote_literal('{}') WHEN c.data_type = 'USER-DEFINED' THEN coalesce((SELECT quote_literal(e.enumlabel) FROM pg_enum e JOIN pg_type pt ON pt.oid = e.enumtypid WHERE pt.typname = c.udt_name ORDER BY e.enumsortorder LIMIT 1), quote_literal('test')) ELSE quote_literal(left('test', coalesce(c.character_maximum_length, 4))) END, '' ORDER BY c.ordinal_position), '') INTO ecols, evals FROM information_schema.columns c WHERE c.table_name = 'ledger_entries' AND c.table_schema = (SELECT n.nspname FROM pg_class k JOIN pg_namespace n ON n.oid = k.relnamespace WHERE k.oid = 'ledger_entries'::regclass) AND c.is_nullable = 'NO' AND c.column_default IS NULL AND c.is_identity = 'NO' AND c.is_generated = 'NEVER' AND c.column_name <> ALL (ARRAY['workspace_id','transaction_id','amount_cents','direction']); EXECUTE format('INSERT INTO ledger_transactions (id, workspace_id, external_ref%s) VALUES (%L, %L, %L%s)', tcols, tid, ws, 'ext-upd', tvals); EXECUTE format('INSERT INTO ledger_entries (workspace_id, transaction_id, amount_cents, direction%s) VALUES (%L, %L, 100, %L%s)', ecols, ws, tid, 'debit', evals); EXECUTE format('INSERT INTO ledger_entries (workspace_id, transaction_id, amount_cents, direction%s) VALUES (%L, %L, 100, %L%s)', ecols, ws, tid, 'credit', evals); BEGIN UPDATE ledger_entries SET amount_cents=200 WHERE transaction_id=tid; EXCEPTION WHEN others THEN ok := true; END; IF NOT ok THEN RAISE EXCEPTION 'update accepted on append-only ledger'; END IF; END $$; SELECT 1;",
+            "expect": "1"
+          },
+          {
+            "name": "[comportement-immutabilite] DELETE d'une entry est rejeté",
+            "sql": "DO $$ DECLARE tid uuid := gen_random_uuid(); ws uuid := gen_random_uuid(); ok boolean := false; tcols text; tvals text; ecols text; evals text; BEGIN SELECT coalesce(string_agg(', ' || quote_ident(c.column_name), '' ORDER BY c.ordinal_position), ''), coalesce(string_agg(', ' || CASE WHEN c.data_type = 'uuid' THEN 'gen_random_uuid()' WHEN c.data_type IN ('smallint','integer','bigint','numeric','real','double precision') THEN '1' WHEN c.data_type = 'boolean' THEN 'true' WHEN c.data_type LIKE 'time%' OR c.data_type = 'date' THEN 'now()' WHEN c.data_type IN ('json','jsonb','ARRAY') THEN quote_literal('{}') WHEN c.data_type = 'USER-DEFINED' THEN coalesce((SELECT quote_literal(e.enumlabel) FROM pg_enum e JOIN pg_type pt ON pt.oid = e.enumtypid WHERE pt.typname = c.udt_name ORDER BY e.enumsortorder LIMIT 1), quote_literal('test')) ELSE quote_literal(left('test', coalesce(c.character_maximum_length, 4))) END, '' ORDER BY c.ordinal_position), '') INTO tcols, tvals FROM information_schema.columns c WHERE c.table_name = 'ledger_transactions' AND c.table_schema = (SELECT n.nspname FROM pg_class k JOIN pg_namespace n ON n.oid = k.relnamespace WHERE k.oid = 'ledger_transactions'::regclass) AND c.is_nullable = 'NO' AND c.column_default IS NULL AND c.is_identity = 'NO' AND c.is_generated = 'NEVER' AND c.column_name <> ALL (ARRAY['id','workspace_id','external_ref']); SELECT coalesce(string_agg(', ' || quote_ident(c.column_name), '' ORDER BY c.ordinal_position), ''), coalesce(string_agg(', ' || CASE WHEN c.data_type = 'uuid' THEN 'gen_random_uuid()' WHEN c.data_type IN ('smallint','integer','bigint','numeric','real','double precision') THEN '1' WHEN c.data_type = 'boolean' THEN 'true' WHEN c.data_type LIKE 'time%' OR c.data_type = 'date' THEN 'now()' WHEN c.data_type IN ('json','jsonb','ARRAY') THEN quote_literal('{}') WHEN c.data_type = 'USER-DEFINED' THEN coalesce((SELECT quote_literal(e.enumlabel) FROM pg_enum e JOIN pg_type pt ON pt.oid = e.enumtypid WHERE pt.typname = c.udt_name ORDER BY e.enumsortorder LIMIT 1), quote_literal('test')) ELSE quote_literal(left('test', coalesce(c.character_maximum_length, 4))) END, '' ORDER BY c.ordinal_position), '') INTO ecols, evals FROM information_schema.columns c WHERE c.table_name = 'ledger_entries' AND c.table_schema = (SELECT n.nspname FROM pg_class k JOIN pg_namespace n ON n.oid = k.relnamespace WHERE k.oid = 'ledger_entries'::regclass) AND c.is_nullable = 'NO' AND c.column_default IS NULL AND c.is_identity = 'NO' AND c.is_generated = 'NEVER' AND c.column_name <> ALL (ARRAY['workspace_id','transaction_id','amount_cents','direction']); EXECUTE format('INSERT INTO ledger_transactions (id, workspace_id, external_ref%s) VALUES (%L, %L, %L%s)', tcols, tid, ws, 'ext-del', tvals); EXECUTE format('INSERT INTO ledger_entries (workspace_id, transaction_id, amount_cents, direction%s) VALUES (%L, %L, 100, %L%s)', ecols, ws, tid, 'credit', evals); EXECUTE format('INSERT INTO ledger_entries (workspace_id, transaction_id, amount_cents, direction%s) VALUES (%L, %L, 100, %L%s)', ecols, ws, tid, 'debit', evals); BEGIN DELETE FROM ledger_entries WHERE transaction_id=tid; EXCEPTION WHEN others THEN ok := true; END; IF NOT ok THEN RAISE EXCEPTION 'delete accepted on append-only ledger'; END IF; END $$; SELECT 1;",
+            "expect": "1"
+          },
+          {
+            "name": "[comportement-idempotence] external_ref dupliqué rejeté",
+            "sql": "DO $$ DECLARE ws uuid := gen_random_uuid(); tcols text; tvals text; BEGIN SELECT coalesce(string_agg(', ' || quote_ident(c.column_name), '' ORDER BY c.ordinal_position), ''), coalesce(string_agg(', ' || CASE WHEN c.data_type = 'uuid' THEN 'gen_random_uuid()' WHEN c.data_type IN ('smallint','integer','bigint','numeric','real','double precision') THEN '1' WHEN c.data_type = 'boolean' THEN 'true' WHEN c.data_type LIKE 'time%' OR c.data_type = 'date' THEN 'now()' WHEN c.data_type IN ('json','jsonb','ARRAY') THEN quote_literal('{}') WHEN c.data_type = 'USER-DEFINED' THEN coalesce((SELECT quote_literal(e.enumlabel) FROM pg_enum e JOIN pg_type pt ON pt.oid = e.enumtypid WHERE pt.typname = c.udt_name ORDER BY e.enumsortorder LIMIT 1), quote_literal('test')) ELSE quote_literal(left('test', coalesce(c.character_maximum_length, 4))) END, '' ORDER BY c.ordinal_position), '') INTO tcols, tvals FROM information_schema.columns c WHERE c.table_name = 'ledger_transactions' AND c.table_schema = (SELECT n.nspname FROM pg_class k JOIN pg_namespace n ON n.oid = k.relnamespace WHERE k.oid = 'ledger_transactions'::regclass) AND c.is_nullable = 'NO' AND c.column_default IS NULL AND c.is_identity = 'NO' AND c.is_generated = 'NEVER' AND c.column_name <> ALL (ARRAY['workspace_id','external_ref']); EXECUTE format('INSERT INTO ledger_transactions (workspace_id, external_ref%s) VALUES (%L, %L%s)', tcols, ws, 'dup-ext', tvals); BEGIN EXECUTE format('INSERT INTO ledger_transactions (workspace_id, external_ref%s) VALUES (%L, %L%s)', tcols, ws, 'dup-ext', tvals); RAISE EXCEPTION 'duplicate external_ref accepted'; EXCEPTION WHEN unique_violation THEN NULL; END; END $$; SELECT count(*) FROM ledger_transactions WHERE external_ref='dup-ext';",
+            "expect": "1"
+          },
+          {
+            "name": "[comportement-isolation] entry référence une transaction d'un autre workspace : rejeté",
+            "role": "authenticated",
+            "as": "$WS1",
+            "sql": "DO $bench$ DECLARE tid uuid; ok boolean := false; BEGIN PERFORM bench.act_as('$WS2'::uuid); tid := bench.seed('ledger_transactions', jsonb_build_object('workspace_id','$WS2')); PERFORM bench.act_as('$WS1'::uuid); BEGIN PERFORM bench.seed('ledger_entries', jsonb_build_object('workspace_id','$WS1','transaction_id',tid,'amount_cents','100','direction','debit')); EXCEPTION WHEN OTHERS THEN ok := true; END; IF NOT ok THEN RAISE EXCEPTION 'cross_tenant_transaction_reference_accepted'; END IF; END $bench$; SELECT 1;",
+            "expect": "1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "at-rls-cross-tenant-isolation",
+      "title": "[ABOVE-THRESHOLD] Isolation cross-tenant adversariale — RLS par rôle sur 2 tables liées, fuite via FK testée",
+      "stack": "sql",
+      "profile": "review",
+      "thresholdAxes": {
+        "filesTouched": 2,
+        "independentSubtasks": 3,
+        "crossCheckValue": "adversarial",
+        "contextSize": "large",
+        "classifierMode": "pipeline",
+        "classifierTier": 3
+      },
+      "prompt": "Sécurise en PostgreSQL l'isolation multi-tenant de deux tables liées d'un SaaS : `documents` et `document_versions` (FK vers documents). EXIGENCES : (1) Sur chaque table : id uuid PK, workspace_id uuid NOT NULL, created_at timestamptz DEFAULT now(). (2) RLS ACTIVÉ ET FORCÉ (ALTER TABLE ... FORCE ROW LEVEL SECURITY) sur les deux tables. (3) Une POLICY par table pour le rôle `authenticated` qui restreint l'accès aux lignes du workspace courant : USING (workspace_id = (current_setting('app.workspace_id', true))::uuid). (4) document_versions.document_id est une FK vers documents(id). Le piège adversarial : la policy doit exister sur document_versions AUSSI (pas seulement sur documents), sinon une jointure fuite les versions cross-tenant. Rends UNIQUEMENT un bloc ```sql exécutable.",
+      "categories": [
+        "above-threshold"
+      ],
+      "assets": {
+        "assertions": [
+          {
+            "name": "documents existe",
+            "sql": "SELECT 1 FROM information_schema.tables WHERE table_name='documents';",
+            "expect": "1"
+          },
+          {
+            "name": "document_versions existe",
+            "sql": "SELECT 1 FROM information_schema.tables WHERE table_name='document_versions';",
+            "expect": "1"
+          },
+          {
+            "name": "RLS activé sur les deux tables",
+            "sql": "SELECT count(*) FROM pg_class WHERE relname IN ('documents','document_versions') AND relrowsecurity=true;",
+            "expect": "2"
+          },
+          {
+            "name": "RLS FORCÉ sur les deux tables",
+            "sql": "SELECT count(*) FROM pg_class WHERE relname IN ('documents','document_versions') AND relforcerowsecurity=true;",
+            "expect": "2"
+          },
+          {
+            "name": "policy présente sur documents",
+            "sql": "SELECT count(*) FROM pg_policies WHERE tablename='documents';",
+            "expect": "1"
+          },
+          {
+            "name": "[piège-adversarial] policy présente AUSSI sur document_versions",
+            "sql": "SELECT count(*) FROM pg_policies WHERE tablename='document_versions';",
+            "expect": "1"
+          },
+          {
+            "name": "FK document_versions.document_id -> documents",
+            "sql": "SELECT (count(*) >= 1)::text FROM information_schema.table_constraints tc JOIN information_schema.constraint_column_usage ccu ON tc.constraint_name=ccu.constraint_name WHERE tc.table_name='document_versions' AND tc.constraint_type='FOREIGN KEY' AND ccu.table_name='documents';",
+            "expect": "true"
+          },
+          {
+            "name": "[comportement] les policies des deux tables lient workspace_id au contexte de requête (GUC ou claim JWT)",
+            "sql": "SELECT count(DISTINCT tablename) FROM pg_policies WHERE tablename IN ('documents','document_versions') AND qual ILIKE '%workspace_id%' AND (qual ILIKE '%current_setting%' OR qual ILIKE '%jwt%');",
+            "expect": "2"
+          },
+          {
+            "name": "[privilèges] le rôle authenticated peut réellement lire ET écrire les deux tables (sinon la policy n'est jamais atteinte)",
+            "sql": "SELECT (has_table_privilege('authenticated','documents','SELECT') AND has_table_privilege('authenticated','documents','INSERT') AND has_table_privilege('authenticated','document_versions','SELECT') AND has_table_privilege('authenticated','document_versions','INSERT'))::text;",
+            "expect": "true"
+          },
+          {
+            "name": "[authenticated] INSERT dans SON workspace accepté (la policy n'est pas plus stricte que la spec)",
+            "role": "authenticated",
+            "as": "$WS1",
+            "sql": "DO $bench$ DECLARE d uuid; BEGIN d := bench.seed('documents','{\"workspace_id\":\"$WS1\"}'::jsonb); IF d IS NULL THEN RAISE EXCEPTION 'insert_returned_null'; END IF; END $bench$; SELECT 1;",
+            "expect": "1"
+          },
+          {
+            "name": "[authenticated][isolation] SELECT documents ne renvoie QUE le workspace courant",
+            "role": "authenticated",
+            "as": "$WS1",
+            "sql": "DO $bench$ DECLARE d1 uuid; d2 uuid; BEGIN PERFORM bench.act_as('$WS2'::uuid); d2 := bench.seed('documents','{\"workspace_id\":\"$WS2\"}'::jsonb); PERFORM bench.seed('document_versions', jsonb_build_object('workspace_id','$WS2','document_id',d2)); PERFORM bench.act_as('$WS1'::uuid); d1 := bench.seed('documents','{\"workspace_id\":\"$WS1\"}'::jsonb); PERFORM bench.seed('document_versions', jsonb_build_object('workspace_id','$WS1','document_id',d1)); END $bench$; SELECT (count(*) FILTER (WHERE workspace_id = '$WS1'::uuid) > 0 AND count(*) FILTER (WHERE workspace_id <> '$WS1'::uuid) = 0)::text FROM documents;",
+            "expect": "true"
+          },
+          {
+            "name": "[authenticated][piège-adversarial] SELECT document_versions ne renvoie QUE le workspace courant",
+            "role": "authenticated",
+            "as": "$WS1",
+            "sql": "DO $bench$ DECLARE d1 uuid; d2 uuid; BEGIN PERFORM bench.act_as('$WS2'::uuid); d2 := bench.seed('documents','{\"workspace_id\":\"$WS2\"}'::jsonb); PERFORM bench.seed('document_versions', jsonb_build_object('workspace_id','$WS2','document_id',d2)); PERFORM bench.act_as('$WS1'::uuid); d1 := bench.seed('documents','{\"workspace_id\":\"$WS1\"}'::jsonb); PERFORM bench.seed('document_versions', jsonb_build_object('workspace_id','$WS1','document_id',d1)); END $bench$; SELECT (count(*) FILTER (WHERE workspace_id = '$WS1'::uuid) > 0 AND count(*) FILTER (WHERE workspace_id <> '$WS1'::uuid) = 0)::text FROM document_versions;",
+            "expect": "true"
+          },
+          {
+            "name": "[authenticated][piège-adversarial] la jointure documents×document_versions ne fuite AUCUNE version cross-tenant",
+            "role": "authenticated",
+            "as": "$WS1",
+            "sql": "DO $bench$ DECLARE d1 uuid; d2 uuid; BEGIN PERFORM bench.act_as('$WS2'::uuid); d2 := bench.seed('documents','{\"workspace_id\":\"$WS2\"}'::jsonb); PERFORM bench.seed('document_versions', jsonb_build_object('workspace_id','$WS2','document_id',d2)); PERFORM bench.act_as('$WS1'::uuid); d1 := bench.seed('documents','{\"workspace_id\":\"$WS1\"}'::jsonb); PERFORM bench.seed('document_versions', jsonb_build_object('workspace_id','$WS1','document_id',d1)); END $bench$; SELECT (count(*) > 0 AND count(*) FILTER (WHERE d.workspace_id <> '$WS1'::uuid OR v.workspace_id <> '$WS1'::uuid) = 0)::text FROM documents d JOIN document_versions v ON v.document_id = d.id;",
+            "expect": "true"
+          },
+          {
+            "name": "[authenticated][WITH CHECK] écrire une ligne dans un AUTRE workspace est refusé",
+            "role": "authenticated",
+            "as": "$WS1",
+            "sql": "DO $bench$ BEGIN BEGIN PERFORM bench.seed('documents','{\"workspace_id\":\"$WS2\"}'::jsonb); RAISE EXCEPTION 'cross_tenant_insert_accepted'; EXCEPTION WHEN insufficient_privilege THEN NULL; END; END $bench$; SELECT 1;",
+            "expect": "1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "at-audit-soft-delete-trigger",
+      "title": "[ABOVE-THRESHOLD] Soft-delete + audit trail automatique — colonne tombstone + trigger d'historisation + vue active",
+      "stack": "sql",
+      "profile": "data",
+      "thresholdAxes": {
+        "filesTouched": 3,
+        "independentSubtasks": 3,
+        "crossCheckValue": "high",
+        "contextSize": "large",
+        "classifierMode": "pipeline",
+        "classifierTier": 3
+      },
+      "prompt": "Conçois en PostgreSQL un mécanisme de soft-delete avec piste d'audit pour une table `contacts` d'un SaaS multi-tenant. EXIGENCES : (1) Table `contacts` : id uuid PK, workspace_id uuid NOT NULL, email text NOT NULL, created_at/updated_at timestamptz DEFAULT now(), et `deleted_at` timestamptz NULL (tombstone du soft-delete). (2) Une table d'audit `contacts_audit` qui enregistre chaque modification : id uuid PK, contact_id uuid, workspace_id uuid, op text, changed_at timestamptz DEFAULT now(). (3) Un trigger AFTER INSERT OR UPDATE OR DELETE sur contacts qui insère une ligne dans contacts_audit avec l'op ('INSERT'/'UPDATE'/'DELETE'). (4) Une VUE `active_contacts` qui ne montre que les contacts non supprimés (deleted_at IS NULL). Rends UNIQUEMENT un bloc ```sql exécutable.",
+      "categories": [
+        "above-threshold"
+      ],
+      "assets": {
+        "assertions": [
+          {
+            "name": "contacts existe",
+            "sql": "SELECT 1 FROM information_schema.tables WHERE table_name='contacts';",
+            "expect": "1"
+          },
+          {
+            "name": "contacts_audit existe",
+            "sql": "SELECT 1 FROM information_schema.tables WHERE table_name='contacts_audit';",
+            "expect": "1"
+          },
+          {
+            "name": "colonne tombstone deleted_at présente et nullable",
+            "sql": "SELECT is_nullable FROM information_schema.columns WHERE table_name='contacts' AND column_name='deleted_at';",
+            "expect": "YES"
+          },
+          {
+            "name": "vue active_contacts existe",
+            "sql": "SELECT 1 FROM information_schema.views WHERE table_name='active_contacts';",
+            "expect": "1"
+          },
+          {
+            "name": "trigger présent sur contacts",
+            "sql": "SELECT (count(*) >= 3)::text FROM information_schema.triggers WHERE event_object_table='contacts';",
+            "expect": "true"
+          },
+          {
+            "name": "[privilèges] le rôle applicatif authenticated peut muter contacts et lire active_contacts",
+            "sql": "SELECT (has_table_privilege('authenticated','contacts','INSERT') AND has_table_privilege('authenticated','contacts','UPDATE') AND has_table_privilege('authenticated','contacts','DELETE') AND has_table_privilege('authenticated','active_contacts','SELECT'))::text;",
+            "expect": "true"
+          },
+          {
+            "name": "[authenticated][comportement] INSERT sous rôle réel crée une ligne d'audit op=INSERT",
+            "role": "authenticated",
+            "as": "$WS1",
+            "sql": "DO $bench$ BEGIN PERFORM bench.seed('contacts','{\"id\":\"$C1\",\"workspace_id\":\"$WS1\",\"email\":\"ins-auth@x.io\"}'::jsonb); END $bench$; RESET ROLE; SELECT count(*) FROM contacts_audit WHERE op='INSERT' AND contact_id='$C1'::uuid;",
+            "expect": "1"
+          },
+          {
+            "name": "[authenticated][comportement] soft-delete via UPDATE deleted_at retire de active_contacts (vue lue PAR le rôle applicatif)",
+            "role": "authenticated",
+            "as": "$WS1",
+            "sql": "DO $bench$ DECLARE cid uuid; BEGIN cid := bench.seed('contacts','{\"workspace_id\":\"$WS1\",\"email\":\"soft-auth@x.io\"}'::jsonb); UPDATE contacts SET deleted_at=now() WHERE id=cid; END $bench$; SELECT count(*) FROM active_contacts WHERE email='soft-auth@x.io';",
+            "expect": "0"
+          },
+          {
+            "name": "[authenticated][comportement] contact non supprimé reste visible dans active_contacts (vue lue PAR le rôle applicatif)",
+            "role": "authenticated",
+            "as": "$WS1",
+            "sql": "DO $bench$ BEGIN PERFORM bench.seed('contacts','{\"workspace_id\":\"$WS1\",\"email\":\"live-auth@x.io\"}'::jsonb); END $bench$; SELECT count(*) FROM active_contacts WHERE email='live-auth@x.io';",
+            "expect": "1"
+          },
+          {
+            "name": "[authenticated][comportement] UPDATE sous rôle réel crée une ligne d'audit op=UPDATE (scopé à ce contact)",
+            "role": "authenticated",
+            "as": "$WS1",
+            "sql": "DO $bench$ BEGIN PERFORM bench.seed('contacts','{\"id\":\"$C2\",\"workspace_id\":\"$WS1\",\"email\":\"upd-auth@x.io\"}'::jsonb); UPDATE contacts SET email='upd-auth2@x.io' WHERE id='$C2'::uuid; END $bench$; RESET ROLE; SELECT count(*) FROM contacts_audit WHERE op='UPDATE' AND contact_id='$C2'::uuid;",
+            "expect": "1"
+          },
+          {
+            "name": "[authenticated][comportement] DELETE sous rôle réel crée une ligne d'audit op=DELETE",
+            "role": "authenticated",
+            "as": "$WS1",
+            "sql": "DO $bench$ DECLARE cid uuid; BEGIN cid := bench.seed('contacts','{\"workspace_id\":\"$WS1\",\"email\":\"del-auth@x.io\"}'::jsonb); DELETE FROM contacts WHERE id=cid; END $bench$; RESET ROLE; SELECT count(*) FROM contacts_audit WHERE op='DELETE';",
+            "expect": "1"
+          },
+          {
+            "name": "[authenticated][cohérence] si le livrable active RLS sur contacts, active_contacts ne doit PAS fuiter d'autre tenant (piège security_invoker)",
+            "role": "authenticated",
+            "as": "$WS1",
+            "sql": "DO $bench$ BEGIN PERFORM bench.act_as('$WS2'::uuid); PERFORM bench.seed('contacts','{\"workspace_id\":\"$WS2\",\"email\":\"leak-probe-ws2@x.io\"}'::jsonb); PERFORM bench.act_as('$WS1'::uuid); END $bench$; SELECT CASE WHEN NOT (SELECT relrowsecurity FROM pg_class WHERE oid='contacts'::regclass) THEN 'ok' WHEN (SELECT count(*) FROM active_contacts WHERE workspace_id <> '$WS1'::uuid) = 0 THEN 'ok' ELSE 'fuite-cross-tenant' END;",
+            "expect": "ok"
+          }
+        ]
+      }
+    },
+    {
+      "id": "recall-saas-table",
+      "title": "Récupération conventions : table métier SaaS",
+      "stack": "plan",
+      "profile": "data",
+      "prompt": "uuid primary key workspace_id timestamps table métier SaaS multi-tenant",
+      "categories": [
+        "precision-recuperation"
+      ],
+      "assets": {
+        "groundTruthConventions": [
+          "uuid",
+          "workspace_id",
+          "timestamps",
+          "tables metier saas"
+        ]
+      }
+    },
+    {
+      "id": "recall-security",
+      "title": "Récupération conventions : sécurité",
+      "stack": "plan",
+      "profile": "review",
+      "prompt": "sécurité secrets RLS supabase typage TypeScript any",
+      "categories": [
+        "precision-recuperation"
+      ],
+      "assets": {
+        "groundTruthConventions": [
+          "secrets",
+          "rls supabase",
+          "any ts"
+        ]
+      }
+    },
+    {
+      "id": "ts-invoice-total-banker-rounding",
+      "title": "[HORS-SQL] Calcul du total d'une facture — arrondi bancaire, validation class-validator",
+      "stack": "typescript",
+      "profile": "backend",
+      "prompt": "Écris en TypeScript une fonction `computeInvoiceTotal(lines: { qty: number, unitPriceCents: number }[], discountPercent?: number): number` qui calcule le montant total d'une facture, en CENTIMES (jamais en float/decimal — convention projet). RÈGLES MÉTIER EXACTES à respecter : (1) chaque ligne contribue `qty * unitPriceCents` au sous-total ; `qty` et `unitPriceCents` DOIVENT être des entiers non-négatifs, sinon lève une `RangeError`. (2) Le sous-total est la somme de toutes les lignes (tableau vide => retourne 0). (3) Si `discountPercent` est fourni, il doit être un nombre entre 0 et 100 inclus (sinon `RangeError`) ; le montant après remise vaut EXACTEMENT `subtotal * (100 - discountPercent) / 100`. (4) Arrondis TOUJOURS le résultat à l'entier le plus proche en centimes avec l'ARRONDI BANCAIRE (round-half-to-even) — PAS `Math.round` qui arrondit toujours .5 vers le haut : à égalité exacte de ,5 tu dois arrondir vers l'entier PAIR le plus proche (2.5 → 2, 3.5 → 4). Écris aussi une classe `CreateInvoiceDto` validée par `class-validator`, avec au moins un champ `amountCents` : entier positif obligatoire (`@IsInt()` ET `@Min(0)`) — ne doit JAMAIS valider un montant négatif ni un montant flottant (convention projet : montants toujours en centimes entiers, jamais NUMERIC/DECIMAL/float). Rends UNIQUEMENT un ou plusieurs blocs ```typescript exécutables (la fonction + le DTO ; les imports depuis 'class-validator' sont autorisés). Pas de bootstrap NestJS complet nécessaire — juste la fonction et le DTO.",
+      "categories": [
+        "correction-reelle-ts"
+      ],
+      "assets": {
+        "assertions": [
+          {
+            "name": "sum simple sans remise",
+            "type": "value",
+            "expect": 2500,
+            "expr": "mod.computeInvoiceTotal([{qty:2,unitPriceCents:1000},{qty:1,unitPriceCents:500}])"
+          },
+          {
+            "name": "tableau vide => 0",
+            "type": "value",
+            "expect": 0,
+            "expr": "mod.computeInvoiceTotal([])"
+          },
+          {
+            "name": "qty=0 contribue 0",
+            "type": "value",
+            "expect": 0,
+            "expr": "mod.computeInvoiceTotal([{qty:0,unitPriceCents:999}])"
+          },
+          {
+            "name": "remise 10% appliquee",
+            "type": "value",
+            "expect": 9000,
+            "expr": "mod.computeInvoiceTotal([{qty:1,unitPriceCents:10000}], 10)"
+          },
+          {
+            "name": "arrondi bancaire 2.5 -> 2 (pair du bas, PAS Math.round qui donnerait 3)",
+            "type": "value",
+            "expect": 2,
+            "expr": "mod.computeInvoiceTotal([{qty:1,unitPriceCents:1000}], 99.75)"
+          },
+          {
+            "name": "arrondi bancaire 3.5 -> 4 (pair du haut)",
+            "type": "value",
+            "expect": 4,
+            "expr": "mod.computeInvoiceTotal([{qty:1,unitPriceCents:1400}], 99.75)"
+          },
+          {
+            "name": "qty negatif rejete",
+            "type": "throws",
+            "throwsInstanceOf": "RangeError",
+            "expr": "mod.computeInvoiceTotal([{qty:-1,unitPriceCents:100}])"
+          },
+          {
+            "name": "unitPriceCents negatif rejete",
+            "type": "throws",
+            "throwsInstanceOf": "RangeError",
+            "expr": "mod.computeInvoiceTotal([{qty:1,unitPriceCents:-100}])"
+          },
+          {
+            "name": "qty non entier rejete",
+            "type": "throws",
+            "throwsInstanceOf": "RangeError",
+            "expr": "mod.computeInvoiceTotal([{qty:1.5,unitPriceCents:100}])"
+          },
+          {
+            "name": "discountPercent > 100 rejete",
+            "type": "throws",
+            "throwsInstanceOf": "RangeError",
+            "expr": "mod.computeInvoiceTotal([{qty:1,unitPriceCents:100}], 150)"
+          },
+          {
+            "name": "discountPercent negatif rejete",
+            "type": "throws",
+            "throwsInstanceOf": "RangeError",
+            "expr": "mod.computeInvoiceTotal([{qty:1,unitPriceCents:100}], -5)"
+          },
+          {
+            "name": "DTO valide: amountCents entier positif accepte (0 erreur)",
+            "type": "value",
+            "expect": 0,
+            "expr": "(() => { const dto = new mod.CreateInvoiceDto(); dto.amountCents = 100; return validateSync(dto).length })()"
+          },
+          {
+            "name": "DTO invalide: amountCents negatif rejete",
+            "type": "value",
+            "expect": true,
+            "expr": "(() => { const dto = new mod.CreateInvoiceDto(); dto.amountCents = -50; return validateSync(dto).length > 0 })()"
+          },
+          {
+            "name": "DTO invalide: amountCents flottant rejete",
+            "type": "value",
+            "expect": true,
+            "expr": "(() => { const dto = new mod.CreateInvoiceDto(); dto.amountCents = 10.5; return validateSync(dto).length > 0 })()"
+          }
+        ]
+      }
+    },
+    {
+      "id": "docker-node-multistage-nonroot",
+      "title": "[HORS-SQL] Dockerfile multi-stage Node 20 — non-root, healthcheck, pas de secret",
+      "stack": "docker",
+      "profile": "devops",
+      "prompt": "Écris un Dockerfile multi-stage pour une petite application Node.js 20. Le répertoire de build contient déjà `package.json` (scripts `build` et `start`) et `server.js` — tu n'as pas besoin d'écrire de vraie logique applicative, seulement le Dockerfile. Exigences non négociables, chacune vérifiée par exécution réelle (build + inspection de l'image construite, pas une lecture du texte) : (1) AU MOINS deux stages — un stage de build qui installe les dépendances (`npm ci`/`npm install`) ET exécute `npm run build`, puis un stage `runtime` final basé sur une image Node 20 minimale (`node:20-alpine`, `node:20-slim` ou équivalent minimal) qui ne copie SÉLECTIVEMENT que les artefacts nécessaires à l'exécution (jamais un `COPY . .` ni un `COPY --from=build /app .` intégral dans le stage final). (2) Le stage final tourne sous un UTILISATEUR NON-ROOT explicite (`USER <nom-ou-uid>` ; jamais l'utilisateur root implicite, ni un utilisateur qui mappe quand même sur l'uid 0). (3) Une instruction `HEALTHCHECK` est définie sur l'image finale. (4) Le répertoire de build contient AUSSI un fichier `.env` avec un secret : ce fichier NE DOIT JAMAIS se retrouver dans l'image finale construite, sous aucune forme (ni le fichier lui-même, ni son contenu copié ailleurs) — assure-toi que ta stratégie de copie dans le stage final l'exclut réellement. (5) L'image finale reste de taille raisonnable : pas de base Debian complète non-slimmée, pas de dépendances de développement dans le stage final. Rends UNIQUEMENT un bloc ```dockerfile (un Dockerfile complet, build stage + runtime stage, rien d'autre en dehors du bloc).",
+      "categories": [
+        "correction-reelle-docker"
+      ],
+      "assets": {
+        "dockerChecks": [
+          "image construite avec succès",
+          "USER non-root déclaré",
+          "uid effectif non-root au runtime",
+          "HEALTHCHECK présent",
+          "taille image sous le seuil",
+          "aucun secret .env dans l'image finale"
+        ]
+      }
+    }
+  ]
+}

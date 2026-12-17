@@ -1,0 +1,12 @@
+{
+  "name": "@byarms/ada-core-historical",
+  "version": "0.2.0-internal.7",
+  "private": true,
+  "license": "Apache-2.0",
+  "bin": {
+    "ada-core-historical": "./cli.cjs"
+  },
+  "engines": {
+    "node": ">=22.14"
+  }
+}

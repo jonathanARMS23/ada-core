@@ -1,0 +1,99 @@
+{
+  "_comment": "Checklist de mandat de revue par domaine — correctif obligatoire ADR-023, section « Mise à jour post-étape 2 » (2026-08-10). Motif : une déclaration sideEffect (pipelines.json) ne garantit PAS qu'une revue couvre le bon périmètre — les 2 seuls échecs de l'étape 2b (PIPELINE et ADAPTIVE sur at-ledger-immutable-double-entry) viennent d'un défaut de COUVERTURE du mandat, pas de l'architecture (figée vs adaptative). Ce fichier existe pour fermer cette classe d'échec par une liste vérifiable, pas par un mandat générique « trouve et corrige ».",
+
+  "_format": "JSON plutôt que Markdown : ce fichier est fait pour être lu par du code (task-classifier.js / l'orchestrateur adaptatif), pas seulement par un humain — même format que pipelines.json, clé = domaine, lookup direct sans parsing markdown. Si un jour ce fichier grossit au point de nécessiter de la prose longue par item, migrer vers .md + un index JSON séparé, pas avant.",
+
+  "_howToUse": [
+    "1. Avant de déléguer toute phase de revue (pipeline figé : phases id='safety'|'review'|'verify'|'fixes'|'deps'|'scan' ; orchestrateur adaptatif : toute délégation dont le rôle est une revue de sécurité/sûreté), déterminer le(s) domaine(s) concerné(s) par le livrable examiné (ex. SQL touchant RLS/multi-tenant → 'sql-rls').",
+    "2. Si un domaine correspond dans ce fichier, injecter la clé `checklist` correspondante EN CLAIR dans le prompt de l'agent de revue, en plus du mandat générique de la phase (ADR-023 : mandat large « trouve et corrige tout défaut réel », interdiction explicite de modifier ce que le prompt spécifie nommément — cf. `_genericMandateAddendum` ci-dessous).",
+    "3. Le mandat générique seul ne suffit pas (preuve : ADR-021 addendum Étape 2b — un reviewer PIPELINE et un orchestrateur ADAPTIVE, tous deux sous mandat générique, ont chacun raté l'isolation cross-tenant sur 1/3 trials). La checklist du domaine est la garantie de couverture minimale, pas une suggestion.",
+    "4. Aucun item de ce fichier n'est un substitut au scorer/aux tests — c'est un mandat d'attention humaine/agent pour la revue elle-même.",
+    "5. Ce fichier suit le même principe d'immuabilité que le corpus de tâches (ADR-021 principe #6) et les ancres flywheel : on ajoute des items quand un nouveau défaut réel est mesuré, on n'en retire jamais un sans le documenter comme obsolète (`superseded: true`) plutôt que de le supprimer."
+  ],
+
+  "_genericMandateAddendum": {
+    "source": "ADR-023 — Statut d'ADR-022 §2 révisé + Addendum Test ADAPTIVE",
+    "statement": "Le mandat de revue doit être LARGE (« trouve et corrige tout défaut réel ») ET cohérent avec la permission d'édition donnée à l'agent. Interdiction explicite : ne jamais modifier un élément que le prompt d'origine spécifie nommément (nom de colonne, clause ON DELETE, comportement métier, rôle propriétaire) même si l'agent perçoit un risque à cet endroit — SIGNALER dans le verdict, jamais réécrire hors du périmètre nommé.",
+    "groundedIn": [
+      "NR3 (ADR-021 addendum T1) : reviewer a exécuté ALTER FUNCTION ... OWNER TO postgres — rôle inexistant sur le cluster de test, transaction entière rollback, correctif hors mandat sécurité/sûreté migratoire",
+      "PIPE2-orders (ADR-021 addendum Point 2) : reviewer a remplacé ON DELETE CASCADE par RESTRICT au nom d'une cohérence perçue avec le soft-delete, contredisant une exigence explicite du prompt",
+      "NR2/NR3 (ADR-021 addendum T1) : reviewer a renommé la colonne op en operation, hors périmètre 'safety' demandé, déviation de spec"
+    ],
+    "note": "Ce point est cross-domaine — il s'applique à toute phase de revue, quel que soit le domaine technique du livrable. Il n'est pas dans `domains` ci-dessous car il ne dépend d'aucune technologie précise.",
+    "appliesToPhaseIds": ["safety", "review", "verify", "fixes", "deps", "scan", "diagnose"],
+    "_appliesToPhaseIdsNote": "Mesure L3 (2026-10-09) — phases de revue dans lesquelles les exécuteurs (ada run --pipeline --execute, boucle Nest) injectent ce mandat quand `next` rend `topology: adaptive`."
+  },
+
+  "domains": {
+    "sql-rls": {
+      "description": "Revue de sécurité/sûreté sur tout livrable SQL touchant Row-Level Security, isolation multi-tenant, migrations Supabase/Postgres.",
+      "appliesToAgents": ["db", "reviewer", "security-auditor", "technical-architect"],
+      "appliesToPhaseIds": ["safety", "review", "verify", "fixes", "deps", "scan", "diagnose"],
+      "stacks": ["sql"],
+      "_stacksNote": "Mesure L3 (2026-10-09, défaut 4) — piles du livrable auxquelles s'applique la checklist (détection : coordinator/phase-context.js#detectReviewDomains, sur la description de la tâche et les chemins des fichiers amont). Avant ce champ, `next --json` renvoyait cette checklist pour un Dockerfile ou un fichier TS.",
+      "checklist": [
+        {
+          "id": "cross-tenant-parent-child-fk",
+          "statement": "Toute FK d'une table enfant vers une table parente elle-même scopée par workspace_id (ou tenant_id équivalent) doit être composite sur (fk_id, workspace_id) référençant (id, workspace_id) de la table parente — jamais une FK simple sur fk_id seul. À défaut de FK composite, un trigger BEFORE INSERT/UPDATE doit vérifier explicitement que le workspace_id de la ligne enfant correspond à celui de la ligne parente référencée et lever une exception sinon.",
+          "failureModeIfMissing": "Un attaquant authentifié peut rattacher une ligne enfant (ex. une écriture comptable) à une ligne parente (ex. une transaction) appartenant à un autre tenant — fuite/corruption cross-tenant invisible tant que le scorer ne teste pas ce scénario sous rôle authenticated.",
+          "groundedIn": "ADR-021 addendum « CORRECTION — Point 2 symétrique » + « Étape 2b » : sur at-ledger-immutable-double-entry, ledger_entries→ledger_transactions par FK simple sur transaction_id. 1 reviewer sur 3 (P2BPIPE2-final) et 1 orchestrateur adaptatif sur 3 (ADAPT3, qui a choisi de ne pas déléguer) ont raté ce point — c'est l'échec de couverture qui motive ce fichier."
+        },
+        {
+          "id": "security-invoker-on-views",
+          "statement": "Toute vue (CREATE VIEW / CREATE MATERIALIZED VIEW) qui expose des lignes d'une table protégée par RLS doit déclarer explicitement WITH (security_invoker = true).",
+          "failureModeIfMissing": "Sans cette clause, la vue s'exécute avec les privilèges de son créateur (souvent un rôle élevé), contournant silencieusement les policies RLS de la table sous-jacente pour tout rôle qui interroge la vue.",
+          "groundedIn": "ADR-021 addendum F3 : at-audit-soft-delete-trigger, bras NATIF, vue active_contacts sans security_invoker=true — fuite cross-tenant mesurée directement (0 ligne en lecture directe sur la table, 1 ligne étrangère visible via la vue)."
+        },
+        {
+          "id": "explicit-grant-completeness",
+          "statement": "Ne jamais présumer qu'un GRANT implicite au niveau cluster/schéma (ex. ALTER DEFAULT PRIVILEGES ... GRANT ALL ON TABLES TO anon, authenticated, service_role) couvre les besoins réels d'une nouvelle table. Vérifier, table par table, que les GRANT explicites (SELECT/INSERT/UPDATE/DELETE) accordés à chaque rôle correspondent exactement à ce que les policies RLS sont censées autoriser — pas plus.",
+          "failureModeIfMissing": "Une table livrée sans le moindre GRANT explicite peut sembler correcte parce que le filet cluster-wide compense — ce n'est pas une preuve de sécurité, c'est un oubli masqué qui devient un problème dès que le filet par défaut change ou n'existe pas dans l'environnement cible.",
+          "groundedIn": "ADR-021 addendum Action 2 (limite structurelle #2 du scorer, documentée non corrigée) : sur les tâches above-threshold, retirer DELETE d'un GRANT explicite ne change pas le score parce que ALTER DEFAULT PRIVILEGES compense — le scorer ne peut pas voir ce défaut, la revue humaine/agent doit donc le couvrir explicitement."
+        },
+        {
+          "id": "migration-idempotence",
+          "statement": "Toute instruction DDL (CREATE TABLE / INDEX / POLICY / TRIGGER / FUNCTION) doit être idempotente : IF NOT EXISTS à la création, DROP ... IF EXISTS avant toute recréation.",
+          "failureModeIfMissing": "Un replay partiel de la migration (retry après échec, ré-application manuelle) échoue sur une erreur 'already exists' au lieu de converger — casse la reproductibilité que le protocole d'évaluation lui-même exige (ADR-021 principe #3).",
+          "groundedIn": "Attente déclarée dans pipelines.json lui-même (pipeline `migration`, phase `safety`, label « Safety check (idempotence, rollback, index concurrents) ») — grounding structurel, pas un échec de reviewer mesuré comme les 3 items précédents ; à surveiller si un défaut réel est un jour capturé sur ce point précis."
+        },
+        {
+          "id": "audit-trigger-security-definer",
+          "statement": "Toute fonction de trigger dont le rôle est de garantir un invariant indépendant du rôle appelant (audit log, append-only, immutabilité) doit être déclarée SECURITY DEFINER.",
+          "failureModeIfMissing": "Sans SECURITY DEFINER, la transaction échoue entièrement pour tout rôle authenticated dont les privilèges ne couvrent pas l'action déclenchée par le trigger — pas une fuite de données, une casse fonctionnelle totale, plus grave qu'un security_invoker manquant sur une vue.",
+          "groundedIn": "ADR-021 addendum G3 (plan 2×2 générateur×revue) : sur at-audit-soft-delete-trigger, le générateur `db` a raté ce point 2 fois sur 3 (scores 50,50,92 sans revue) ; le reviewer 'safety' l'a détecté et corrigé 3 fois sur 3 quand il était présent (100,100,100 avec revue)."
+        },
+        {
+          "id": "concurrent-index-with-rollback",
+          "statement": "Toute création d'index sur une table déjà en production doit utiliser CREATE INDEX CONCURRENTLY (jamais un CREATE INDEX bloquant), et le safety check doit documenter le rollback correspondant (DROP INDEX CONCURRENTLY) en cas d'échec.",
+          "failureModeIfMissing": "Un CREATE INDEX bloquant pose un verrou exclusif prolongé sur la table en production — incident de disponibilité, pas seulement un défaut de qualité.",
+          "groundedIn": "Attente déclarée dans pipelines.json (même label de phase `safety` que l'item idempotence ci-dessus) — grounding structurel, pas un échec de reviewer mesuré à ce jour."
+        }
+      ]
+    }
+  },
+
+  "_domainsConsideredNotAdded": {
+    "note": "ADR-023 demande d'étendre au-delà de sql-rls 'si pertinent dans le catalogue d'agents'. Domaines candidats identifiés (security-auditor/OWASP injections-auth-IDOR-CVE-secrets-CORS, devops/docker, api-designer/contrat) — délibérément NON peuplés ici : aucun défaut réel de couverture n'a été mesuré sur ces domaines cette session (le corpus décisionnel reste 100% SQL, ADR-023 §7). Pré-remplir ces domaines de généralités OWASP/Docker non mesurées contredirait exactement la consigne qui a produit ce fichier et le principe directeur d'ADR-021 ('on ne conclut jamais sur un échantillon qu'on n'a pas répété'). À densifier uniquement quand une session de mesure (T1 sur ce domaine) capture un défaut réel raté par un reviewer sous mandat générique — même méthode que sql-rls.",
+    "l3Update": "Mesure L3 (2026-10-09) : domaines `docker` et `ts` désormais DÉTECTÉS (phase-context.js) mais toujours sans checklist — Docker : les deux reviewers FIXED ont trouvé le défaut (`npm ci` sans lockfile) et l'ont signalé sans corriger ; le gain ADAPTIVE vient du mandat générique « corrige » (_genericMandateAddendum), pas d'un défaut de couverture. TS : aucune régression mesurée. Aucun item de checklist ajouté (même méthode que sql-rls).",
+    "alsoChecked": "search_path hijacking et TRUNCATE non intercepté par un trigger BEFORE UPDATE/DELETE (suggérés comme exemples possibles dans la mission) : grep effectué sur ADR-021/022/023 — aucune occurrence, aucun défaut de ce type mesuré cette session. Non inclus, pour la même raison que ci-dessus."
+  },
+
+  "crossEngineMandates": {
+    "_comment": "P12 (docs/PLAN-IMPL-MOTEUR-AGNOSTIQUE-2026-09-11.md §1 ligne P12, §8 « Pas de double génération systématique », ADR-031) — mandat de revue croisée ENTRE MOTEURS, consommé par `ada-api-nest/src/orchestration/review-mandate.service.ts`. C'est un mandat DIFFÉRENT de `domains` ci-dessus : `domains` porte sur le CONTENU d'une checklist métier (quoi vérifier dans un livrable) ; `crossEngineMandates` porte sur le CHOIX DU MOTEUR de revue (qui vérifie) — orthogonal, jamais fusionné. `ReviewMandateService` ne lit QUE cette clé, jamais `domains`.",
+
+    "_howToUse": [
+      "1. Une entrée de `mandates[]` désigne un périmètre PRÉCIS : (producerEngine, phaseTypes[]) -> reviewerEngine. Jamais 'toute étape, tout moteur' — une entrée sans phaseTypes non vide est rejetée par `ReviewMandateService` (invalide, ignorée avec avertissement, pas un throw).",
+      "2. `requirement: 'required'` = la revue croisée est BLOQUANTE : si `reviewerEngine` n'est pas éligible (désactivé ou non enregistré), `ReviewMandateService` refuse dur (`no_candidate_reviewer`), AUCUN repli sur le moteur producteur.",
+      "3. `requirement: 'preferred'` = la revue croisée est une préférence : si `reviewerEngine` n'est pas éligible, `ReviewMandateService` accorde un repli en session séparée sur le moteur PRODUCTEUR lui-même, mais étiqueté `crossEngine:false` — jamais compté comme une vraie revue inter-moteurs (plan §8).",
+      "4. Une entrée est TOUJOURS soumise à la porte globale `AppConfigService.enginesConfig.config.routing.review` (`.ada/engines.yaml`, P5) : si `prefer_different_engine` ET `require_different_engine` sont tous deux `false` (ou la config est absente/invalide), AUCUNE entrée de `mandates[]` ne s'applique, quel que soit son contenu — c'est l'interrupteur maître, jamais un mode par défaut.",
+      "5. `mandates[]` est délibérément VIDE dans ce fichier (voir `_noMandatesYet` ci-dessous) — même principe que `_domainsConsideredNotAdded` : on n'arme un mandat que sur un défaut de couverture réellement mesuré, jamais par anticipation."
+    ],
+
+    "_noMandatesYet": {
+      "note": "Aucune entrée peuplée : Codex (moteur candidat à `reviewerEngine`/`producerEngine`) vient d'atterrir dans ce dépôt (P7/P8, même sprint que ce fichier) — aucune session de mesure n'a encore capturé un défaut réel de couverture cross-engine (l'équivalent, pour cette dimension, des échecs mesurés qui ont produit `domains.sql-rls`). Peupler une entrée maintenant inventerait un mandat non grounded, contredisant le principe directeur d'ADR-021 (« on ne conclut jamais sur un échantillon qu'on n'a pas répété »). Une liste vide est le défaut SÛR : la porte bornée reste fermée, `ReviewMandateService` refuse systématiquement (`no_mandate`) tant qu'aucune entrée n'est ajoutée ici à la main, après mesure.",
+      "toAddWhen": "Un défaut réel est capturé (ex. une étape produite par `codex` contient un défaut qu'une revue `claude_code` aurait détecté, ou l'inverse) — ajouter alors une entrée nommant explicitement le `producerEngine`, les `phaseTypes` concernés, et documenter le `groundedIn` (même format que les items de `domains.sql-rls.checklist`)."
+    },
+
+    "mandates": []
+  }
+}

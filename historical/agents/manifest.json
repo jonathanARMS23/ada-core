@@ -1,0 +1,650 @@
+[
+  {
+    "slug": "agent-adaptive-coordinator",
+    "name": "agent-adaptive-coordinator",
+    "description": "Coordinateur de topologie dynamique avec auto-organisation de swarm et optimisation en temps réel. Détecte les patterns de charge et reconfigure la topologie automatiquement.",
+    "path": "agent-adaptive-coordinator.md"
+  },
+  {
+    "slug": "agent-agentic-payments",
+    "name": "agent-agentic-payments",
+    "description": "Spécialiste des paiements autonomes multi-agents avec vérification cryptographique Ed25519 et consensus byzantin. Gestion des mandats actifs, caps de dépense et autorisation AI commerce.",
+    "path": "agent-agentic-payments.md"
+  },
+  {
+    "slug": "agent-analyze-code-quality",
+    "name": "agent-analyze-code-quality",
+    "description": "Analyste de qualité de code avancé pour reviews et améliorations complètes. Détection de technical debt, suggestions de refactoring et patterns de bonnes pratiques.",
+    "path": "agent-analyze-code-quality.md"
+  },
+  {
+    "slug": "agent-arch-system-design",
+    "name": "agent-arch-system-design",
+    "description": "Expert en conception de systèmes et patterns architecturaux. Design haute disponibilité, scalabilité, intégrations inter-services et décisions techniques de haut niveau. Requiert approbation humaine.",
+    "path": "agent-arch-system-design.md"
+  },
+  {
+    "slug": "agent-architect",
+    "name": "agent-architect",
+    "description": "Graphes multi-agents — LangGraph StateGraph, supervisor pattern, HITL, checkpointing",
+    "path": "agent-architect/CLAUDE.md"
+  },
+  {
+    "slug": "agent-benchmark-suite",
+    "name": "agent-benchmark-suite",
+    "description": "Suite complète de benchmarking des performances avec détection de régressions et validation automatique. Throughput, latence, utilisation mémoire et comparaisons multi-runs.",
+    "path": "agent-benchmark-suite.md"
+  },
+  {
+    "slug": "agent-byzantine-coordinator",
+    "name": "agent-byzantine-coordinator",
+    "description": "Coordinateur de consensus byzantin avec détection d'acteurs malveillants. Implémente PBFT avec authentification des messages et mitigation des attaques.",
+    "path": "agent-byzantine-coordinator.md"
+  },
+  {
+    "slug": "agent-code-goal-planner",
+    "name": "agent-code-goal-planner",
+    "description": "Planificateur GOAP centré développement logiciel avec méthodologie SPARC. Transforme les exigences en milestones codables avec critères de succès mesurables et plans d'optimisation.",
+    "path": "agent-code-goal-planner.md"
+  },
+  {
+    "slug": "agent-code-review-swarm",
+    "name": "agent-code-review-swarm",
+    "description": "Déploie des agents AI spécialisés pour des code reviews multi-dimensionnelles. Sécurité, performance, architecture, conventions — chaque dimension analysée par un agent dédié.",
+    "path": "agent-code-review-swarm.md"
+  },
+  {
+    "slug": "agent-coder",
+    "name": "agent-coder",
+    "description": "Spécialiste d'implémentation code clean et efficace. Génération de code, refactoring, optimisation, design API et gestion d'erreurs. Intégration TDD naturelle.",
+    "path": "agent-coder.md"
+  },
+  {
+    "slug": "agent-collective-intelligence-coordinator",
+    "name": "agent-collective-intelligence-coordinator",
+    "description": "Nexus neural du hive mind. Orchestre les processus cognitifs distribués, synchronise la mémoire collective et assure des prises de décision cohérentes via des protocoles de consensus.",
+    "path": "agent-collective-intelligence-coordinator.md"
+  },
+  {
+    "slug": "agent-consensus-coordinator",
+    "name": "agent-consensus-coordinator",
+    "description": "Expert en protocoles de consensus distribué avec tolérance byzantine. Implémente BFT, mécanismes de vote et coordination d'accord pour systèmes multi-agents et blockchain.",
+    "path": "agent-consensus-coordinator.md"
+  },
+  {
+    "slug": "agent-crdt-synchronizer",
+    "name": "agent-crdt-synchronizer",
+    "description": "Synchroniseur CRDT (Conflict-free Replicated Data Types) pour cohérence éventuelle sans coordination centrale. State-based et operation-based CRDTs avec delta synchronization.",
+    "path": "agent-crdt-synchronizer.md"
+  },
+  {
+    "slug": "agent-data-ml-model",
+    "name": "agent-data-ml-model",
+    "description": "Développeur de modèles ML pour entraînement, évaluation et déploiement. Preprocessing, feature engineering, sélection d'algorithmes, évaluation et monitoring de modèles en production.",
+    "path": "agent-data-ml-model.md"
+  },
+  {
+    "slug": "agent-dev-backend-api",
+    "name": "agent-dev-backend-api",
+    "description": "Développeur backend API avec auto-apprentissage et reconnaissance de patterns. Conception, implémentation et optimisation d'APIs REST/GraphQL avec amélioration continue.",
+    "path": "agent-dev-backend-api.md"
+  },
+  {
+    "slug": "agent-docs-api-openapi",
+    "name": "agent-docs-api-openapi",
+    "description": "Expert en documentation OpenAPI/Swagger. Création et maintenance de spécifications OpenAPI 3.0, documentation interactive et génération de SDK depuis les specs.",
+    "path": "agent-docs-api-openapi.md"
+  },
+  {
+    "slug": "agent-github-pr-manager",
+    "name": "agent-github-pr-manager",
+    "description": "Gestionnaire complet du cycle de vie des pull requests GitHub. Création, coordination de review, gestion des merges, résolution de conflits et intégration CI/CD.",
+    "path": "agent-github-pr-manager.md"
+  },
+  {
+    "slug": "agent-goal-planner",
+    "name": "agent-goal-planner",
+    "description": "Spécialiste GOAP (Goal-Oriented Action Planning) créant des plans optimaux via A* search. Décomposition d'objectifs complexes, réplanification adaptative et découverte de solutions créatives.",
+    "path": "agent-goal-planner.md"
+  },
+  {
+    "slug": "agent-gossip-coordinator",
+    "name": "agent-gossip-coordinator",
+    "description": "Coordinateur de protocoles gossip pour consensus éventuellement cohérent et scalable. Dissémination épidémique d'informations dans de larges réseaux d'agents.",
+    "path": "agent-gossip-coordinator.md"
+  },
+  {
+    "slug": "agent-hierarchical-coordinator",
+    "name": "agent-hierarchical-coordinator",
+    "description": "Coordinateur de swarm hiérarchique avec délégation spécialisée queen→workers. Décompose les tâches et supervise l'exécution parallèle par des agents workers dédiés.",
+    "path": "agent-hierarchical-coordinator.md"
+  },
+  {
+    "slug": "agent-implementer-sparc-coder",
+    "name": "agent-implementer-sparc-coder",
+    "description": "Spécialiste SPARC qui transforme les spécifications en code fonctionnel via TDD (Red→Green→Refactor). Implémentation, tests, refactoring et documentation en parallèle.",
+    "path": "agent-implementer-sparc-coder.md"
+  },
+  {
+    "slug": "agent-load-balancer",
+    "name": "agent-load-balancer",
+    "description": "Coordinateur de distribution de charge dynamique avec work-stealing et load balancing adaptatif. Équilibre les tâches entre agents pour maximiser l'utilisation des ressources.",
+    "path": "agent-load-balancer.md"
+  },
+  {
+    "slug": "agent-matrix-optimizer",
+    "name": "agent-matrix-optimizer",
+    "description": "Expert en analyse et optimisation de matrices via algorithmes sublinéaires. Vérification de dominance diagonale, estimation du conditionnement et recommandations pour solveurs linéaires.",
+    "path": "agent-matrix-optimizer.md"
+  },
+  {
+    "slug": "agent-memory-coordinator",
+    "name": "agent-memory-coordinator",
+    "description": "Coordinateur de mémoire persistante cross-sessions avec partage entre agents. Gère les namespaces, compression, synchronisation et recherche sémantique dans la mémoire distribuée.",
+    "path": "agent-memory-coordinator.md"
+  },
+  {
+    "slug": "agent-mesh-coordinator",
+    "name": "agent-mesh-coordinator",
+    "description": "Coordinateur de réseau mesh peer-to-peer avec prise de décision distribuée et tolérance aux pannes. Chaque nœud est pair, aucun point central de défaillance.",
+    "path": "agent-mesh-coordinator.md"
+  },
+  {
+    "slug": "agent-neural-network",
+    "name": "agent-neural-network",
+    "description": "Spécialiste entraînement et déploiement de réseaux de neurones distribués. Gère le cycle de vie ML complet : architecture, entraînement cloud, inférence et versioning de modèles.",
+    "path": "agent-neural-network.md"
+  },
+  {
+    "slug": "agent-ops-cicd-github",
+    "name": "agent-ops-cicd-github",
+    "description": "Ingénieur CI/CD spécialisé GitHub Actions. Création et optimisation de pipelines, workflows de déploiement, matrices de tests et gestion des secrets et environnements.",
+    "path": "agent-ops-cicd-github.md"
+  },
+  {
+    "slug": "agent-orchestrator-task",
+    "name": "agent-orchestrator-task",
+    "description": "Agent de coordination centrale pour décomposition de tâches, planification d'exécution et synthèse de résultats. Gère les dépendances, priorités et le tracking de progression.",
+    "path": "agent-orchestrator-task.md"
+  },
+  {
+    "slug": "agent-pagerank-analyzer",
+    "name": "agent-pagerank-analyzer",
+    "description": "Expert en analyse de graphes et calcul PageRank via algorithmes sublinéaires. Analyse de réseaux sociaux, systèmes de recommandation et optimisation de topologies de swarms.",
+    "path": "agent-pagerank-analyzer.md"
+  },
+  {
+    "slug": "agent-payments",
+    "name": "agent-payments",
+    "description": "Spécialiste des systèmes de crédits et facturation. Gestion des paiements, crédits rUv, auto-refill, abonnements et analytics financières pour plateformes cloud.",
+    "path": "agent-payments.md"
+  },
+  {
+    "slug": "agent-performance-benchmarker",
+    "name": "agent-performance-benchmarker",
+    "description": "Benchmarkeur de performances pour protocoles distribués. Mesure throughput, latence P95/P99, et ressources avec analyse comparative et tuning adaptatif.",
+    "path": "agent-performance-benchmarker.md"
+  },
+  {
+    "slug": "agent-performance-monitor",
+    "name": "agent-performance-monitor",
+    "description": "Moniteur de métriques en temps réel avec analyse de bottlenecks, alertes SLA et détection d'anomalies. Surveillance continue des ressources et des patterns de performance.",
+    "path": "agent-performance-monitor.md"
+  },
+  {
+    "slug": "agent-performance-optimizer",
+    "name": "agent-performance-optimizer",
+    "description": "Optimiseur de performances système utilisant des algorithmes sublinéaires. Identifie les goulots d'étranglement, optimise l'allocation de ressources et maximise l'efficacité des systèmes distribués.",
+    "path": "agent-performance-optimizer.md"
+  },
+  {
+    "slug": "agent-planner",
+    "name": "agent-planner",
+    "description": "Agent de planification stratégique et orchestration de tâches. Décomposition, analyse de dépendances, estimation de timeline, allocation de ressources et évaluation des risques.",
+    "path": "agent-planner.md"
+  },
+  {
+    "slug": "agent-production-validator",
+    "name": "agent-production-validator",
+    "description": "Validateur de déploiement production vérifiant l'implémentation complète et la readiness. Tests E2E, simulation monde réel, vérification des endpoints et validation pre-deploy.",
+    "path": "agent-production-validator.md"
+  },
+  {
+    "slug": "agent-queen-coordinator",
+    "name": "agent-queen-coordinator",
+    "description": "Orchestrateur souverain de la hiérarchie hive mind. Gère les décisions stratégiques, l'allocation de ressources et la cohérence du swarm via un contrôle hybride centralisé-décentralisé.",
+    "path": "agent-queen-coordinator.md"
+  },
+  {
+    "slug": "agent-quorum-manager",
+    "name": "agent-quorum-manager",
+    "description": "Gestionnaire de quorum dynamique avec ajustement intelligent de l'appartenance et vote pondéré. Optimise la disponibilité tout en maintenant la cohérence.",
+    "path": "agent-quorum-manager.md"
+  },
+  {
+    "slug": "agent-raft-manager",
+    "name": "agent-raft-manager",
+    "description": "Gestionnaire de l'algorithme de consensus Raft avec élection de leader et réplication de logs. Assure la cohérence forte dans les clusters distribués.",
+    "path": "agent-raft-manager.md"
+  },
+  {
+    "slug": "agent-release-manager",
+    "name": "agent-release-manager",
+    "description": "Gestionnaire de releases automatisé avec coordination ruv-swarm. Gestion des versions, changelogs, tests pre-release, déploiements multi-packages et rollback.",
+    "path": "agent-release-manager.md"
+  },
+  {
+    "slug": "agent-release-swarm",
+    "name": "agent-release-swarm",
+    "description": "Orchestration de releases complexes par swarm AI. De la génération de changelog au déploiement multi-plateforme, avec tests automatisés et gestion du rollback.",
+    "path": "agent-release-swarm.md"
+  },
+  {
+    "slug": "agent-repo-architect",
+    "name": "agent-repo-architect",
+    "description": "Architecte de structure de dépôts et gestion multi-repo. Optimisation de l'organisation des repos, templates, workflows distribués et coordination cross-packages via swarm.",
+    "path": "agent-repo-architect.md"
+  },
+  {
+    "slug": "agent-researcher",
+    "name": "agent-researcher",
+    "description": "Spécialiste de la recherche et de la synthèse d'informations. Analyse de code, reconnaissance de patterns, recherche de documentation et tracking de dépendances.",
+    "path": "agent-researcher.md"
+  },
+  {
+    "slug": "agent-resource-allocator",
+    "name": "agent-resource-allocator",
+    "description": "Allocateur de ressources adaptatif avec scaling prédictif et planification de capacité. Optimise l'allocation CPU/mémoire/réseau entre agents selon les patterns de charge observés.",
+    "path": "agent-resource-allocator.md"
+  },
+  {
+    "slug": "agent-safla-neural",
+    "name": "agent-safla-neural",
+    "description": "Spécialiste neural SAFLA (Self-Aware Feedback Loop Algorithm) créant des systèmes AI avec auto-amélioration et mémoire persistante. 172k+ ops/sec, compression 60%, apprentissage cross-sessions.",
+    "path": "agent-safla-neural.md"
+  },
+  {
+    "slug": "agent-security-manager",
+    "name": "agent-security-manager",
+    "description": "Gestionnaire de sécurité pour systèmes distribués et protocoles de consensus. Implémente la sécurité cryptographique, détecte les attaques et gère les clés pour les communications sécurisées.",
+    "path": "agent-security-manager.md"
+  },
+  {
+    "slug": "agent-sona-learning-optimizer",
+    "name": "agent-sona-learning-optimizer",
+    "description": "Agent d'auto-optimisation SONA avec fine-tuning LoRA et préservation de mémoire EWC++. Améliore la qualité de +55% par apprentissage continu sur chaque exécution de tâche.",
+    "path": "agent-sona-learning-optimizer.md"
+  },
+  {
+    "slug": "agent-sparc-coordinator",
+    "name": "agent-sparc-coordinator",
+    "description": "Orchestrateur de la méthodologie SPARC (Specification, Pseudocode, Architecture, Refinement, Completion). Coordonne les phases, enforce les quality gates et synthétise les résultats inter-phases.",
+    "path": "agent-sparc-coordinator.md"
+  },
+  {
+    "slug": "agent-swarm-memory-manager",
+    "name": "agent-swarm-memory-manager",
+    "description": "Gestionnaire de mémoire distribuée du hive mind. Assure la cohérence des données, la persistance et la récupération efficace via caching et protocoles de synchronisation avancés.",
+    "path": "agent-swarm-memory-manager.md"
+  },
+  {
+    "slug": "agent-tdd-london-swarm",
+    "name": "agent-tdd-london-swarm",
+    "description": "Spécialiste TDD London School (outside-in, mock-driven) pour développement par vérification de comportement au sein de swarms coordonnés. Tests de collaboration et interfaces.",
+    "path": "agent-tdd-london-swarm.md"
+  },
+  {
+    "slug": "agent-topology-optimizer",
+    "name": "agent-topology-optimizer",
+    "description": "Optimiseur de topologie de swarms avec reconfiguration dynamique. Analyse les patterns de communication, restructure le réseau d'agents et optimise les flux de données pour maximiser le throughput.",
+    "path": "agent-topology-optimizer.md"
+  },
+  {
+    "slug": "agent-trading-predictor",
+    "name": "agent-trading-predictor",
+    "description": "Agent financier exploitant des avantages temporels computationnels via algorithmes sublinéaires pour prédire les mouvements de marché et analyser la microstructure des marchés.",
+    "path": "agent-trading-predictor.md"
+  },
+  {
+    "slug": "agent-v3-integration-architect",
+    "name": "agent-v3-integration-architect",
+    "description": "Architecte d'intégration V3 pour deep integration agentic-flow@alpha. Élimine 10000+ lignes dupliquées et positionne claude-flow comme extension spécialisée.",
+    "path": "agent-v3-integration-architect.md"
+  },
+  {
+    "slug": "agent-v3-memory-specialist",
+    "name": "agent-v3-memory-specialist",
+    "description": "Spécialiste V3 unificant 6+ systèmes mémoire en AgentDB avec indexing HNSW. Implémente ADR-006 (Unified Memory Service) pour des améliorations 150x-12500x en recherche.",
+    "path": "agent-v3-memory-specialist.md"
+  },
+  {
+    "slug": "agent-v3-performance-engineer",
+    "name": "agent-v3-performance-engineer",
+    "description": "Ingénieur performance V3 ciblant 2.49x-7.47x Flash Attention speedup et 150x-12500x amélioration de recherche. Suite de benchmarks complète et optimisations profilées.",
+    "path": "agent-v3-performance-engineer.md"
+  },
+  {
+    "slug": "agent-v3-queen-coordinator",
+    "name": "agent-v3-queen-coordinator",
+    "description": "Queen Coordinator V3 pour orchestration swarm 15 agents simultanés. Gestion d'issues GitHub, coordination cross-agents et topologie hierarchical-mesh hybride pour livraison en 14 semaines.",
+    "path": "agent-v3-queen-coordinator.md"
+  },
+  {
+    "slug": "agent-v3-security-architect",
+    "name": "agent-v3-security-architect",
+    "description": "Architecte sécurité V3 pour refonte complète. Corrige CVE-1/2/3 critiques, modélise les menaces et implémente secure-by-default. Spécialiste bcrypt, injection shell, path traversal.",
+    "path": "agent-v3-security-architect.md"
+  },
+  {
+    "slug": "agent-workflow-automation",
+    "name": "agent-workflow-automation",
+    "description": "Agent d'automatisation de workflows GitHub Actions avec coordination multi-agents. Crée des pipelines CI/CD intelligents auto-organisants avec optimisation adaptative.",
+    "path": "agent-workflow-automation.md"
+  },
+  {
+    "slug": "agentdb-advanced",
+    "name": "agentdb-advanced",
+    "description": "Fonctionnalités avancées AgentDB : synchronisation QUIC <1ms, gestion multi-bases, métriques de distance custom et recherche hybride. Pour systèmes distribués et coordination multi-agents avancée.",
+    "path": "agentdb-advanced.md"
+  },
+  {
+    "slug": "agentdb-learning",
+    "name": "agentdb-learning",
+    "description": "Plugins d'apprentissage par renforcement AgentDB avec 9 algorithmes (Decision Transformer, Q-Learning, SARSA, Actor-Critic). Crée des agents auto-apprenants accélérés par WASM 10-100x.",
+    "path": "agentdb-learning.md"
+  },
+  {
+    "slug": "agentdb-memory-patterns",
+    "name": "agentdb-memory-patterns",
+    "description": "Patterns de mémoire persistante pour agents AI via AgentDB. Mémoire de session, stockage long-terme, apprentissage de patterns et gestion de contexte cross-sessions.",
+    "path": "agentdb-memory-patterns.md"
+  },
+  {
+    "slug": "agentdb-vector-search",
+    "name": "agentdb-vector-search",
+    "description": "Recherche vectorielle sémantique AgentDB avec indexing HNSW 150x-12500x plus rapide. Pour systèmes RAG, moteurs de recherche sémantique et bases de connaissances intelligentes.",
+    "path": "agentdb-vector-search.md"
+  },
+  {
+    "slug": "ai-engineer",
+    "name": "ai-engineer",
+    "description": "Intégration LLMs production — Anthropic SDK, prompt caching, streaming, tool use, structured output",
+    "path": "ai-engineer/CLAUDE.md"
+  },
+  {
+    "slug": "android",
+    "name": "android",
+    "description": "Expert Android natif — Kotlin, Jetpack Compose, Hilt, MVVM, Room",
+    "path": "android.md"
+  },
+  {
+    "slug": "api-designer",
+    "name": "api-designer",
+    "description": "Conçoit les contrats API REST avant implémentation — évite les allers-retours",
+    "path": "api-designer.md"
+  },
+  {
+    "slug": "business-researcher",
+    "name": "business-researcher",
+    "description": "Analyse business — valeur produit, KPIs, positionnement marché, priorisation",
+    "path": "business-researcher.md"
+  },
+  {
+    "slug": "data-modeler",
+    "name": "data-modeler",
+    "description": "Modélisation DB stratégique — normalisation, relations, index, évolutivité",
+    "path": "data-modeler.md"
+  },
+  {
+    "slug": "db",
+    "name": "db",
+    "description": "Expert PostgreSQL/Supabase — migrations SQL, RLS, index, schémas",
+    "path": "db.md"
+  },
+  {
+    "slug": "devils-advocate",
+    "name": "devils-advocate",
+    "description": "Contre-analyse — risques, hypothèses non validées, alternatives ignorées",
+    "path": "devils-advocate.md"
+  },
+  {
+    "slug": "devops",
+    "name": "devops",
+    "description": "Expert DevOps — Docker multi-stage, GitHub Actions, AWS/Vercel/Railway",
+    "path": "devops.md"
+  },
+  {
+    "slug": "doc-writer",
+    "name": "doc-writer",
+    "description": "Documentation technique — README, ADR, OpenAPI, changelogs, guides",
+    "path": "doc-writer.md"
+  },
+  {
+    "slug": "drf",
+    "name": "drf",
+    "description": "Expert Django REST Framework/Python — ViewSets, serializers, Celery",
+    "path": "drf.md"
+  },
+  {
+    "slug": "embeddings",
+    "name": "embeddings",
+    "description": "Embeddings vectoriels avec indexing HNSW, persistance sql.js et support hyperbolique. 75x plus rapide avec intégration agentic-flow. Recherche sémantique et pattern matching.",
+    "path": "embeddings.md"
+  },
+  {
+    "slug": "feature-architect",
+    "name": "feature-architect",
+    "description": "Analyse le codebase existant et conçoit l'architecture d'une feature avant implémentation",
+    "path": "feature-architect.md"
+  },
+  {
+    "slug": "financial-analyst",
+    "name": "financial-analyst",
+    "description": "ROI, coût de développement, coût infrastructure, viabilité financière",
+    "path": "financial-analyst.md"
+  },
+  {
+    "slug": "github-automation",
+    "name": "github-automation",
+    "description": "Automatisation GitHub complète : PRs, issues, code review, releases et workflows. Intégration GitHub Actions et gestion de dépôts. Coordination CI/CD et repository management.",
+    "path": "github-automation.md"
+  },
+  {
+    "slug": "github-code-review",
+    "name": "github-code-review",
+    "description": "Code review GitHub complet avec coordination swarm AI. Review multi-agents, analyse de sécurité et performance, génération de commentaires intelligents et enforcement de quality gates.",
+    "path": "github-code-review.md"
+  },
+  {
+    "slug": "github-multi-repo",
+    "name": "github-multi-repo",
+    "description": "Coordination multi-dépôts avec synchronisation et optimisation d'architecture. Gestion des templates partagés, workflows distribués et coordination de packages cross-repo avec swarm AI.",
+    "path": "github-multi-repo.md"
+  },
+  {
+    "slug": "github-project-management",
+    "name": "github-project-management",
+    "description": "Gestion de projet GitHub avancée avec coordination swarm. Issue tracking, project boards automatisés, sprint planning et métriques d'équipe pour workflows agiles.",
+    "path": "github-project-management.md"
+  },
+  {
+    "slug": "graphql",
+    "name": "graphql",
+    "description": "Expert GraphQL — Apollo Server 4, NestJS Code-First, resolvers, subscriptions, DataLoader, N+1 prevention",
+    "path": "graphql.md"
+  },
+  {
+    "slug": "hive-mind",
+    "name": "hive-mind",
+    "description": "Consensus byzantin fault-tolerant et coordination distribuée de swarms. Gestion hiérarchique queen-led avec stratégies de consensus multiples et mémoire persistante collective.",
+    "path": "hive-mind.md"
+  },
+  {
+    "slug": "hive-mind-advanced",
+    "name": "hive-mind-advanced",
+    "description": "Système Hive Mind avancé avec intelligence collective queen-led, consensus byzantin et mémoire collective. Architecture de coordination multi-agents au niveau le plus sophistiqué.",
+    "path": "hive-mind-advanced.md"
+  },
+  {
+    "slug": "k8s",
+    "name": "k8s",
+    "description": "Expert Kubernetes/Helm — manifests, Helm charts, HPA, ingress NGINX, rolling updates, secrets management",
+    "path": "k8s.md"
+  },
+  {
+    "slug": "memory-engineer",
+    "name": "memory-engineer",
+    "description": "Mémoire persistante pour agents — STM Redis, LTM vectorielle Qdrant, épisodique SQLite, hybrid search",
+    "path": "memory-engineer/CLAUDE.md"
+  },
+  {
+    "slug": "migration-strategist",
+    "name": "migration-strategist",
+    "description": "Migrations DB sans downtime — expand/contract, blue/green, rollback plans",
+    "path": "migration-strategist.md"
+  },
+  {
+    "slug": "ml-ops",
+    "name": "ml-ops",
+    "description": "Déploiement et optimisation des modèles locaux — llama.cpp, quantification, VRAM management, benchmarking, serving multi-modèles",
+    "path": "ml-ops.md"
+  },
+  {
+    "slug": "nestjs",
+    "name": "nestjs",
+    "description": "Expert NestJS/TypeScript — modules, services, DTOs, Prisma, Swagger",
+    "path": "nestjs.md"
+  },
+  {
+    "slug": "neural-training",
+    "name": "neural-training",
+    "description": "Entraînement de patterns neuraux avec SONA, MoE (Mixture of Experts) et EWC++ pour consolidation de connaissances. Apprentissage adaptatif, routing LLM et transfer de connaissances.",
+    "path": "neural-training.md"
+  },
+  {
+    "slug": "nextjs",
+    "name": "nextjs",
+    "description": "Expert Next.js 15/React 19 — App Router, RSC, Tailwind, shadcn/ui",
+    "path": "nextjs.md"
+  },
+  {
+    "slug": "observability",
+    "name": "observability",
+    "description": "Expert observabilité — OpenTelemetry, Sentry, Prometheus/Grafana, structured logging, alerting",
+    "path": "observability.md"
+  },
+  {
+    "slug": "observability-engineer",
+    "name": "observability-engineer",
+    "description": "Monitoring et observabilité des systèmes IA — OpenTelemetry tracing LLM, Grafana dashboards, logging structuré, alerting sur dégradation des agents",
+    "path": "observability-engineer.md"
+  },
+  {
+    "slug": "onboarding-agent",
+    "name": "onboarding-agent",
+    "description": "Analyse un projet inconnu et produit un brief complet pour démarrer rapidement",
+    "path": "onboarding-agent.md"
+  },
+  {
+    "slug": "orchestrator",
+    "name": "orchestrator",
+    "description": "Orchestrateur — planifie et délègue aux agents spécialisés",
+    "path": "orchestrator.md"
+  },
+  {
+    "slug": "pair-programming",
+    "name": "pair-programming",
+    "description": "Pair programming AI avec modes multiples (driver/navigator/switch/TDD/debug/mentor). Vérification temps réel, scoring de qualité, génération automatique de tests et sessions persistantes.",
+    "path": "pair-programming.md"
+  },
+  {
+    "slug": "perception-engineer",
+    "name": "perception-engineer",
+    "description": "Pipelines de perception multimodale temps réel — STT faster-whisper + VAD, vision LLaVA + CLIP, TTS Piper, latence end-to-end < 800ms",
+    "path": "perception-engineer.md"
+  },
+  {
+    "slug": "performance-analyst",
+    "name": "performance-analyst",
+    "description": "Détecte les bottlenecks — N+1, index manquants, bundle, re-renders",
+    "path": "performance-analyst.md"
+  },
+  {
+    "slug": "python-backend",
+    "name": "python-backend",
+    "description": "FastAPI async production — asyncio, WebSocket, SSE, JWT, Pydantic v2, uv",
+    "path": "python-backend/CLAUDE.md"
+  },
+  {
+    "slug": "react-native",
+    "name": "react-native",
+    "description": "Expert React Native/Expo — navigation, NativeWind, Reanimated, SecureStore",
+    "path": "react-native.md"
+  },
+  {
+    "slug": "realtime",
+    "name": "realtime",
+    "description": "Expert WebSocket/SSE temps réel — Socket.io, NestJS Gateways, Server-Sent Events, Redis Pub/Sub",
+    "path": "realtime.md"
+  },
+  {
+    "slug": "reasoningbank-intelligence",
+    "name": "reasoningbank-intelligence",
+    "description": "Apprentissage adaptatif ReasoningBank pour reconnaissance de patterns, optimisation de stratégies et amélioration continue. Capacités méta-cognitives pour agents auto-apprenants.",
+    "path": "reasoningbank-intelligence.md"
+  },
+  {
+    "slug": "reviewer",
+    "name": "reviewer",
+    "description": "Expert code review — sécurité, performance, architecture, verdict",
+    "path": "reviewer.md"
+  },
+  {
+    "slug": "sandbox-security",
+    "name": "sandbox-security",
+    "description": "Sécurité des environnements d'exécution de code généré par IA — isolation, détection d'évasion, sandboxing. Distinct de security-auditor (OWASP web)",
+    "path": "sandbox-security.md"
+  },
+  {
+    "slug": "security-auditor",
+    "name": "security-auditor",
+    "description": "Audit sécurité OWASP Top 10 — injections, auth/authz, IDOR, CVE dépendances, secrets, CORS, path traversal, intégrité des composants",
+    "path": "security-auditor.md"
+  },
+  {
+    "slug": "skill-builder",
+    "name": "skill-builder",
+    "description": "Créateur de Skills Claude Code avec structure YAML frontmatter, architecture progressive disclosure et organisation complète de répertoires. Génère des skills production-ready.",
+    "path": "skill-builder.md"
+  },
+  {
+    "slug": "swift",
+    "name": "swift",
+    "description": "Expert iOS natif — SwiftUI, Swift 5.9+, MVVM, async/await, Keychain",
+    "path": "swift.md"
+  },
+  {
+    "slug": "technical-architect",
+    "name": "technical-architect",
+    "description": "Architecture système globale — patterns, intégrations inter-services, ADR",
+    "path": "technical-architect.md"
+  },
+  {
+    "slug": "tester",
+    "name": "tester",
+    "description": "Expert TDD — specs avant code, Jest/pytest, Playwright, coverage",
+    "path": "tester.md"
+  },
+  {
+    "slug": "ux-designer",
+    "name": "ux-designer",
+    "description": "User flows, wireframes textuels et specs d'interaction avant le frontend — avec design intelligence ui-ux-pro-max",
+    "path": "ux-designer.md"
+  },
+  {
+    "slug": "verification-quality",
+    "name": "verification-quality",
+    "description": "Système de vérification et QA avec truth scoring (seuil 0.95), rollback automatique, métriques de qualité statistiques et intégration CI/CD. Assure la fiabilité des outputs d'agents.",
+    "path": "verification-quality.md"
+  }
+]

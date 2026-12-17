@@ -1,0 +1,67 @@
+{
+  "_note": "JEU D'ANCRES FIGÉ (frozen) du flywheel. Chaque ancre = une requête de recall représentative + les markers (sous-chaînes) qui DOIVENT apparaître dans le bloc recall avec la config de prod (gate ACTIF). RÈGLE : on n'ÉDITE ni ne RETIRE jamais une ancre existante — on ne fait qu'AJOUTER de nouvelles ancres (sinon la baseline mesure une cible mouvante et le garde-fou anti-régression devient nul). Construit depuis le contenu RÉEL du bank (conventions + leçons) le 2026-07-16 ; toutes vertes au baseline. k = top-k du retrieve utilisé pour l'éval.",
+  "frozen": true,
+  "k": 5,
+  "anchors": [
+    {
+      "id": "schema-users-rls",
+      "query": "créer la table users avec RLS et UUID PK",
+      "expectedMarkers": ["RLS", "uuid", "users table avec RLS"],
+      "why": "convention RLS/uuid + leçon users — cœur du modèle de données SaaS"
+    },
+    {
+      "id": "tdd-specs",
+      "query": "écrire les specs TDD avant l'implémentation",
+      "expectedMarkers": ["TDD", "specs AVANT", "specs TDD pour auth stripe"],
+      "why": "convention TDD (stack rule) + leçon specs — discipline de test"
+    },
+    {
+      "id": "secrets-env",
+      "query": "gérer les secrets et variables d'environnement",
+      "expectedMarkers": ["secrets"],
+      "why": "convention sécurité — jamais de secrets dans le code"
+    },
+    {
+      "id": "stripe-webhook",
+      "query": "webhook stripe service backend nestjs paiement",
+      "expectedMarkers": ["stripe service + webhook", "outbox"],
+      "why": "leçon backend stripe + convention outbox déclenchée par 'service'"
+    },
+    {
+      "id": "outbox-transactional",
+      "query": "outbox transactional mutation bus événement",
+      "expectedMarkers": ["outbox", "transactional outbox"],
+      "why": "convention transactional outbox — intégrité des mutations"
+    },
+    {
+      "id": "workspace-tenant",
+      "query": "workspace_id multi-tenant table métier SaaS",
+      "expectedMarkers": ["workspace_id", "uuid PK"],
+      "why": "convention multi-tenant — isolation par workspace"
+    },
+    {
+      "id": "git-flow",
+      "query": "commit conventionnel git flow branche staging",
+      "expectedMarkers": ["Conventional Commits", "Git flow"],
+      "why": "convention workflow git — commits + branches"
+    },
+    {
+      "id": "pagination-cursor",
+      "query": "pagination des listes avec curseur cursor keyset",
+      "expectedMarkers": ["keyset/cursor", "nextCursor"],
+      "why": "convention pagination — keyset/cursor obligatoire"
+    },
+    {
+      "id": "money-cents",
+      "query": "stockage des montants financiers argent prix",
+      "expectedMarkers": ["_cents", "minor units"],
+      "why": "convention argent — entiers en centimes, jamais de float"
+    },
+    {
+      "id": "soft-delete",
+      "query": "suppression soft delete des lignes métier",
+      "expectedMarkers": ["deleted_at", "Soft-delete"],
+      "why": "convention suppression — soft-delete via deleted_at"
+    }
+  ]
+}

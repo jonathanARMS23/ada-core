@@ -1,0 +1,12 @@
+{
+  "name": "security-pro",
+  "version": "1.0.0",
+  "description": "Security expert — OWASP Top 10, RLS Supabase, JWT pitfalls, CSP, SSRF",
+  "author": "ADA",
+  "agent": "security-auditor",
+  "tags": ["security", "audit", "owasp"],
+  "priors": {
+    "winRate": 0.93,
+    "totalRuns": 29
+  }
+}

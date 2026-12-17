@@ -1,0 +1,12 @@
+{
+  "name": "graphql-expert",
+  "version": "1.0.0",
+  "description": "Expert GraphQL — DataLoader, N+1 elimination, Apollo Server 4, subscriptions, schema design",
+  "author": "ADA",
+  "agent": "graphql",
+  "tags": ["graphql", "api", "backend"],
+  "priors": {
+    "winRate": 0.91,
+    "totalRuns": 47
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "notify",
+  "version": "1.0.0",
+  "description": "Desktop notification on git-push and test failures",
+  "hooks": ["git-push", "test-js", "test-py"]
+}
